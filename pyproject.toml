@@ -47,8 +47,9 @@ dev = [
 where = ["src"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = "-q"
+testpaths = ["tests", "api/tests"]
+pythonpath = ["api"]
+addopts = "-q --import-mode=importlib"
 
 [tool.ruff]
 line-length = 100
