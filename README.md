@@ -66,13 +66,15 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 
 想先快速走通，可以给 cross_validate、tune、train_final 加 `--sample-frac 0.1`（每个月只取 10%），正式结果不要加。
 
-## 后端和数据库
+## 前端、后端和数据库
 
 ```bash
-docker compose up --build          # 后端 http://localhost:8000/docs，PostgreSQL 在 5432
+docker compose up --build
+# 前端 http://localhost:8080（顾客风险评估、模型效果展示）
+# 后端接口文档 http://localhost:8000/docs，PostgreSQL 在 5432
 ```
 
-要先在本机训练好模型（`models/` 里有 `model.joblib`），后端启动时只加载、不训练。接口和测试见 [api/README.md](api/README.md)。
+要先在本机训练好模型（`models/` 里有 `model.joblib`），后端启动时只加载、不训练。接口和测试见 [api/README.md](api/README.md)，页面见 [web/README.md](web/README.md)。
 
 ## 预处理一览（计划书 3.2）
 

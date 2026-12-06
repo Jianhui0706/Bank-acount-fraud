@@ -1,4 +1,5 @@
-# 一条命令在本机启动后端和 PostgreSQL（工单 23）：docker compose up --build
+# 一条命令在本机启动前端、后端和 PostgreSQL（工单 23、27）：docker compose up --build
+#   前端 http://localhost:8080   后端接口文档 http://localhost:8000/docs
 # 启动前先在本机训练好模型（models/ 里要有 model.joblib），见 README。
 services:
   db:
@@ -31,6 +32,14 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  web:
+    build:
+      context: web
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
 
 volumes:
   pgdata:
