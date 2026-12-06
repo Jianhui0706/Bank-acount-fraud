@@ -1,5 +1,5 @@
-"""线上预测（第二阶段实现）：
+"""线上预测：加载 models/ 里的模型，一条申请 → 风险概率、风险等级、开卡建议、前 5 个原因。"""
 
-predictor.py   加载 models/ 里的模型，一条申请 → 风险概率、风险等级、开卡建议、前 5 个原因。
-               后端直接调用它，预处理和训练时是同一份代码。
-"""
+from fraud_detection.inference.predictor import FraudPredictor, RiskResult, to_frame
+
+__all__ = ["FraudPredictor", "RiskResult", "to_frame"]
