@@ -1,0 +1,40 @@
+import numpy as np
+import pytest
+
+from fraud_detection.evaluation.thresholds import DECISIONS, fit_thresholds, threshold_curve
+
+
+def _data():
+    rng = np.random.default_rng(0)
+    y = (rng.random(5_000) < 0.03).astype(int)
+    s = rng.random(5_000) * 0.7 + y * 0.3
+    return y, s
+
+
+def test_high_line_is_stricter_than_medium_line():
+    y, s = _data()
+    t = fit_thresholds(y, s, high_fpr=0.05, medium_fpr=0.10)
+    assert t.medium < t.high
+    assert t.level(t.high) == "高"
+    assert t.level((t.medium + t.high) / 2) == "中"
+    assert t.level(t.medium - 1e-9) == "低"
+
+
+def test_medium_fpr_must_be_larger():
+    y, s = _data()
+    with pytest.raises(ValueError):
+        fit_thresholds(y, s, high_fpr=0.10, medium_fpr=0.05)
+
+
+def test_decisions_follow_plan():
+    # 1.3：低风险「通过」，中风险「转人工复核」，高风险「暂不通过」
+    assert DECISIONS == {"低": "通过", "中": "转人工复核", "高": "暂不通过"}
+
+
+def test_curve_is_monotonic():
+    y, s = _data()
+    curve = threshold_curve(y, s, n_points=21)
+    recalls = [p["recall"] for p in curve]
+    fprs = [p["fpr"] for p in curve]
+    assert recalls == sorted(recalls, reverse=True)
+    assert fprs == sorted(fprs, reverse=True)

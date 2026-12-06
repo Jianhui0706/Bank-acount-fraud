@@ -33,6 +33,16 @@ NEW_FEATURES: tuple[str, ...] = (
     "dob_email_bin",
 )
 
+# 中文说明，用于页面上的风险原因和 SHAP 图
+NEW_FEATURE_LABELS_ZH: dict[str, str] = {
+    "velocity_ratio": "6 小时 / 24 小时申请量之比",
+    "limit_income_ratio": "申请额度 / 收入",
+    "addr_total_months": "前后两个地址共居住月数",
+    "phone_valid_count": "有效电话个数",
+    "email_risk": "免费邮箱且邮箱名和姓名对不上的程度",
+    "dob_email_bin": "同一生日关联邮箱数（分箱）",
+}
+
 # 每个新特征要用到的原始特征
 _INPUTS: dict[str, tuple[str, ...]] = {
     "velocity_ratio": ("velocity_6h", "velocity_24h"),
