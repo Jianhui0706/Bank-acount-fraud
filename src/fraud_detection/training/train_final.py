@@ -149,7 +149,9 @@ def train_and_evaluate(
         },
         "models": results,
         "thresholds": thresholds.to_dict(),
-        "threshold_curve": threshold_curve(data.y_test, test_scores),
+        "threshold_curve": threshold_curve(
+            data.y_test, test_scores, include=(thresholds.medium, thresholds.high)
+        ),
         "shap_importance": importance.head(20).to_dict(orient="records"),
         "fairness": fairness,
         "features": {

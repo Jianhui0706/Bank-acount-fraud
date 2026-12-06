@@ -38,3 +38,10 @@ def test_curve_is_monotonic():
     fprs = [p["fpr"] for p in curve]
     assert recalls == sorted(recalls, reverse=True)
     assert fprs == sorted(fprs, reverse=True)
+
+
+def test_curve_contains_risk_lines():
+    y, s = _data()
+    t = fit_thresholds(y, s)
+    curve = threshold_curve(y, s, n_points=11, include=(t.medium, t.high))
+    assert {t.medium, t.high} <= {p["threshold"] for p in curve}

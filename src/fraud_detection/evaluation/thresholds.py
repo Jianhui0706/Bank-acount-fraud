@@ -59,15 +59,18 @@ def fit_thresholds(
     )
 
 
-def threshold_curve(y_true, scores, n_points: int = 101) -> list[dict[str, float]]:
+def threshold_curve(
+    y_true, scores, n_points: int = 101, include: tuple[float, ...] = ()
+) -> list[dict[str, float]]:
     """阈值从低到高取 n_points 个点，每个点算召回率、误报率、精确率和被拦下的比例。
 
     模型效果展示页的阈值滑块用它：拖到哪个阈值，就显示那一行（用户故事 5）。
-    阈值取在分数的分位数上，这样滑块每一格移动的「被拦下比例」差不多。
+    阈值取在分数的分位数上，这样滑块每一格移动的「被拦下比例」差不多；
+    include 里的阈值（中、高风险线）也加进去，滑块能正好停在这两条线上。
     """
     scores = np.asarray(scores)
     quantiles = np.linspace(0, 1, n_points)
-    thresholds = np.unique(np.quantile(scores, quantiles))
+    thresholds = np.unique(np.concatenate([np.quantile(scores, quantiles), include]))
     curve = []
     for t in thresholds:
         rates = rates_at_threshold(y_true, scores, float(t))
