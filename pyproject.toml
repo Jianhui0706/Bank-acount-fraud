@@ -56,6 +56,8 @@ addopts = "-q --import-mode=importlib"
 [tool.ruff]
 line-length = 100
 target-version = "py311"
+# 01_数据观察 是 Leo 原来的 EDA 笔记本，保持原样不改格式
+extend-exclude = ["notebooks/01_数据观察.ipynb"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
