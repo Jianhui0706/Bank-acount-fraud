@@ -1,0 +1,180 @@
+"""用 4 折 walk-forward 给一个模型打分（3.1.5、3.3.4，工单 11–13）。
+
+每一折：预处理 + 模型只在训练月份上 fit，在验证月份上算 Recall@5%FPR 和 PR-AUC；
+4 折取平均作为这组超参数的得分。三种模型用同一套划分、同一个打分方法。
+
+命令行（在项目根目录）：
+    # 工单 11–13：三个模型用默认超参数的 4 折基线
+    python -m fraud_detection.training.cross_validate --model all
+
+    # 工单 11：逻辑回归 加 / 不加 PCA 的对比（主成分个数看 02 notebook 的碎石图再定）
+    python -m fraud_detection.training.cross_validate --model logistic_regression --pca 5
+
+    # 工单 09：新特征有没有提升（不加新特征 / 全部加上 / 全部加上但去掉某一个）
+    python -m fraud_detection.training.cross_validate --model xgboost --feature-ablation
+
+    # 想先快速试跑，可以每个月只取一部分数据（正式结果不要加）
+    python -m fraud_detection.training.cross_validate --model all --sample-frac 0.1
+"""
+
+from __future__ import annotations
+
+import argparse
+import time
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+
+import numpy as np
+import pandas as pd
+
+from fraud_detection.model import MODELS, ModelSpec, get_model
+from fraud_detection.model.base import Params
+from fraud_detection.preprocessing.features import NEW_FEATURES
+from fraud_detection.training.data import load_train_test
+from fraud_detection.training.tracking import log_cv_result, mlflow_run
+from fraud_detection.validation.metrics import score_report
+from fraud_detection.validation.splits import WalkForwardSplit
+
+
+@dataclass
+class CVResult:
+    model: str
+    params: Params
+    folds: list[dict] = field(default_factory=list)
+    # 每条验证月份申请的预测分数（2–5 月），定阈值时要用（3.4.2）
+    oof_scores: pd.Series | None = None
+
+    @property
+    def mean_recall(self) -> float:
+        return float(np.mean([f["recall_at_5fpr"] for f in self.folds]))
+
+    @property
+    def mean_pr_auc(self) -> float:
+        return float(np.mean([f["pr_auc"] for f in self.folds]))
+
+    def fold_table(self) -> pd.DataFrame:
+        table = pd.DataFrame(self.folds)
+        mean = {"fold": "平均", "recall_at_5fpr": self.mean_recall, "pr_auc": self.mean_pr_auc}
+        return pd.concat([table, pd.DataFrame([mean])], ignore_index=True)
+
+
+def cross_validate_model(
+    spec: ModelSpec,
+    X: pd.DataFrame,
+    y: pd.Series,
+    month: pd.Series,
+    params: Params | None = None,
+    new_features: Sequence[str] = NEW_FEATURES,
+    pca_components: int | None = None,
+    cv: WalkForwardSplit | None = None,
+    verbose: bool = False,
+) -> CVResult:
+    """X、y、month 只能是 0–5 月的数据，6–7 月测试集不要传进来。"""
+    if month.max() >= 6:
+        raise ValueError("交叉验证只用 0–5 月，6–7 月是最终测试集")
+    cv = cv or WalkForwardSplit()
+    result = CVResult(model=spec.name, params={**spec.default_params, **(params or {})})
+    oof = pd.Series(np.nan, index=X.index, dtype="float64")
+
+    for fold_no, (train_idx, valid_idx) in enumerate(cv.split(X, y, groups=month), start=1):
+        pipeline = spec.build_pipeline(params, new_features, pca_components)
+        started = time.perf_counter()
+        pipeline.fit(X.iloc[train_idx], y.iloc[train_idx])
+        fit_seconds = time.perf_counter() - started
+
+        scores = pipeline.predict_proba(X.iloc[valid_idx])[:, 1]
+        oof.iloc[valid_idx] = scores
+        y_valid = y.iloc[valid_idx]
+        report = score_report(y_valid, scores)
+        result.folds.append(
+            {
+                "fold": fold_no,
+                "train_months": f"0–{int(month.iloc[train_idx].max())}",
+                "valid_month": int(month.iloc[valid_idx].iloc[0]),
+                "n_train": len(train_idx),
+                "n_valid": len(valid_idx),
+                "n_fraud_valid": int(y_valid.sum()),
+                **report,
+                "fit_seconds": round(fit_seconds, 1),
+            }
+        )
+        if verbose:
+            print(
+                f"  第{fold_no}折 验证 {result.folds[-1]['valid_month']} 月："
+                f"Recall@5%FPR {report['recall_at_5fpr']:.4f}，PR-AUC {report['pr_auc']:.4f}"
+                f"（训练 {fit_seconds:.0f} 秒）"
+            )
+
+    result.oof_scores = oof.dropna()
+    return result
+
+
+# ---------------- 命令行 ----------------
+
+
+def _run(spec, data, label, experiment, verbose=True, **kwargs) -> CVResult:
+    print(f"\n{spec.display_name} · {label}")
+    with mlflow_run(experiment, run_name=f"{spec.name} · {label}"):
+        result = cross_validate_model(
+            spec, data.X_train, data.y_train, data.month_train, verbose=verbose, **kwargs
+        )
+        extra = {
+            "setting": label,
+            "new_features": ",".join(kwargs.get("new_features", NEW_FEATURES)) or "none",
+            "pca_components": kwargs.get("pca_components") or 0,
+        }
+        if experiment:
+            log_cv_result(result, extra)
+    print(f"  4 折平均：Recall@5%FPR {result.mean_recall:.4f}，PR-AUC {result.mean_pr_auc:.4f}")
+    return result
+
+
+def _summary(rows: list[tuple[str, CVResult]]) -> None:
+    table = pd.DataFrame(
+        [
+            {"设置": label, "Recall@5%FPR": r.mean_recall, "PR-AUC": r.mean_pr_auc}
+            for label, r in rows
+        ]
+    )
+    print("\n汇总（4 折平均）：")
+    print(table.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="4 折 walk-forward 交叉验证")
+    parser.add_argument("--model", default="all", choices=["all", *MODELS])
+    parser.add_argument("--pca", type=int, default=None, help="逻辑回归加几个主成分做对比")
+    parser.add_argument("--feature-ablation", action="store_true", help="新特征加 / 不加的对比")
+    parser.add_argument("--sample-frac", type=float, default=None, help="每个月只取一部分数据试跑")
+    parser.add_argument("--no-mlflow", action="store_true", help="不记录到 MLflow")
+    args = parser.parse_args()
+
+    experiment = None if args.no_mlflow else "cross_validation"
+    data = load_train_test(sample_frac=args.sample_frac)
+    print(f"0–5 月：{len(data.X_train):,} 条，欺诈 {int(data.y_train.sum()):,} 条")
+    specs = list(MODELS.values()) if args.model == "all" else [get_model(args.model)]
+
+    rows: list[tuple[str, CVResult]] = []
+    for spec in specs:
+        if args.feature_ablation:
+            settings = [("不加新特征", ()), ("全部新特征", NEW_FEATURES)]
+            settings += [
+                (f"去掉 {f}", tuple(x for x in NEW_FEATURES if x != f)) for f in NEW_FEATURES
+            ]
+            for label, features in settings:
+                r = _run(spec, data, label, experiment, new_features=features)
+                rows.append((f"{spec.display_name} · {label}", r))
+        elif args.pca:
+            if spec.family != "linear":
+                print(f"\n{spec.display_name}：PCA 只给逻辑回归做对比，跳过")
+                continue
+            for label, n in [("不加 PCA", None), (f"加 {args.pca} 个主成分", args.pca)]:
+                r = _run(spec, data, label, experiment, pca_components=n)
+                rows.append((f"{spec.display_name} · {label}", r))
+        else:
+            rows.append((spec.display_name, _run(spec, data, "默认超参数", experiment)))
+    _summary(rows)
+
+
+if __name__ == "__main__":
+    main()

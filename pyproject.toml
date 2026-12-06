@@ -1,0 +1,65 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fraud-detection"
+version = "0.1.0"
+description = "银行开户欺诈检测：基于 Kaggle Bank Account Fraud 数据集的端到端机器学习项目"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+# 建模和后端预测都要用的核心依赖。
+# 模型在本机训练一次、存成文件，后端（Docker）再加载，所以和模型文件有关的库锁死版本，
+# 保证两边完全一样，否则 joblib 读模型时可能报版本不一致。
+dependencies = [
+    "numpy==2.5.5",
+    "pandas==3.1.2",
+    "pyarrow==26.0.1",
+    # 随机森林直接读 NaN 需要 1.4 及以上；逻辑回归用 l1_ratio 选 L1 / L2 是 1.8 起的写法
+    "scikit-learn==1.9.1",
+    "xgboost==3.4.1",
+    "shap==0.54.1",
+    "joblib==1.6.0",
+]
+
+[project.optional-dependencies]
+# 训练、调参、画图、notebook
+train = [
+    "optuna>=4.0",
+    "mlflow>=2.16",
+    "matplotlib>=3.8",
+    "seaborn>=0.13",
+    "jupyterlab>=4.0",
+]
+# 后端
+api = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "psycopg[binary]>=3.2",
+]
+# 开发：一条命令装好全部依赖  pip install -e ".[dev]"
+dev = [
+    "fraud-detection[train,api]",
+    "pytest>=8",
+    "httpx>=0.27",
+    "ruff>=0.6",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests", "api/tests"]
+pythonpath = ["api"]
+addopts = "-q --import-mode=importlib"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# 01_数据观察 是 Leo 原来的 EDA 笔记本，保持原样不改格式
+extend-exclude = ["notebooks/01_数据观察.ipynb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+# 中文注释和表格行宽不好控制，长行交给 ruff format 处理
+ignore = ["E501"]

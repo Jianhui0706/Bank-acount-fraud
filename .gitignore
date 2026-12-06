@@ -1,0 +1,40 @@
+# ---- 数据：原始数据不进 Git（data/ 下只保留 README.md）----
+data/*
+!data/README.md
+
+# ---- 模型文件：在本机训练生成，不进 Git（models/ 下只保留 README.md）----
+models/*
+!models/README.md
+
+# ---- 实验记录 ----
+mlruns/
+mlartifacts/
+mlflow.db
+optuna*.db
+
+# ---- 密钥和环境变量 ----
+.env
+*.pem
+*.key
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+build/
+dist/
+
+# ---- 前端 ----
+node_modules/
+web/dist/
+*.tsbuildinfo
+
+# ---- 系统 ----
+.DS_Store
+.idea/
+.vscode/
