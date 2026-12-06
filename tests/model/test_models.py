@@ -34,12 +34,12 @@ def test_class_imbalance_settings():
     assert get_model("xgboost").default_params["scale_pos_weight"] == "balanced"
 
 
-def test_logistic_regression_penalty_maps_to_l1_ratio():
+def test_logistic_regression_is_l2_with_lbfgs():
+    # 2026-12-06 Leo 定：只调 C，正则类型固定 L2
     spec = get_model("logistic_regression")
-    l1 = spec.make_estimator({**spec.default_params, "penalty": "l1"})
-    l2 = spec.make_estimator({**spec.default_params, "penalty": "l2"})
-    assert (l1.l1_ratio, l1.solver) == (1.0, "saga")
-    assert (l2.l1_ratio, l2.solver) == (0.0, "lbfgs")
+    clf = spec.make_estimator(spec.default_params)
+    assert (clf.solver, clf.l1_ratio) == ("lbfgs", 0.0)
+    assert set(spec.suggest_params(_FakeTrial())) == {"C"}
 
 
 def test_random_forest_reads_nan_directly(fake_train_test):

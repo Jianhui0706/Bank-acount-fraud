@@ -5,9 +5,12 @@
 也是「加 PCA / 不加 PCA」对比实验用的模型（3.1.3）。
 
     不平衡处理   class_weight="balanced"
-    要调的超参数  正则强度 C、正则类型（L1 / L2）
+    要调的超参数  正则强度 C（正则类型固定为 L2）
+    求解器       lbfgs
     预处理       中位数占位 + 标准化 + 独热编码（family="linear"）
-    求解器       L2 用 lbfgs（快），L1 只能用 saga（在 66 万行、加了类别权重的数据上收敛很慢）
+
+为什么不调 L1（2026-12-06 Leo 定）：L1 只能用 saga 求解器，在 66 万行、加了类别权重的数据上
+100 轮要 79 秒还不收敛；L2 用 lbfgs 一折 6 秒就收敛（按真实结构造的 100 万条数据上实测）。
 """
 
 from __future__ import annotations
@@ -17,35 +20,23 @@ from sklearn.linear_model import LogisticRegression
 from fraud_detection.config import RANDOM_STATE
 from fraud_detection.model.base import ModelSpec, Params
 
-# scikit-learn 1.8 起用 l1_ratio 表示正则类型：0 = L2，1 = L1
-_L1_RATIO = {"l2": 0.0, "l1": 1.0}
-
-# Optuna 在哪些正则类型里选（3.3.5）
-PENALTIES: tuple[str, ...] = ("l1", "l2")
-
 DEFAULT_PARAMS: Params = {
     "C": 1.0,
-    "penalty": "l2",
     "max_iter": 500,
 }
 
 
 def suggest_params(trial) -> Params:
-    return {
-        "C": trial.suggest_float("C", 1e-3, 10.0, log=True),
-        "penalty": trial.suggest_categorical("penalty", list(PENALTIES)),
-    }
+    return {"C": trial.suggest_float("C", 1e-3, 10.0, log=True)}
 
 
 def make_estimator(params: Params) -> LogisticRegression:
-    penalty = params["penalty"]
+    # scikit-learn 1.8 起不再写 penalty="l2"，默认 l1_ratio=0 就是 L2
     return LogisticRegression(
         C=params["C"],
-        l1_ratio=_L1_RATIO[penalty],
-        solver="lbfgs" if penalty == "l2" else "saga",
+        solver="lbfgs",
         class_weight="balanced",
         max_iter=params["max_iter"],
-        tol=1e-4 if penalty == "l2" else 1e-3,
         random_state=RANDOM_STATE,
     )
 
