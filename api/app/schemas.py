@@ -1,7 +1,7 @@
 """接口的输入输出格式，用 Pydantic 校验（计划书 2.3、工单 19）。
 
 一条申请 = 30 个特征。柜员填 10 项（其中 3 项可以留空），系统带入 20 项（2.2）。
-6 个用负数表示缺失的特征照原始数据的写法传：-1 或负数表示缺失，也可以直接传 null。
+6 个会缺失的特征可以传 null，也可以照原始数据的写法传负数。
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ class ApplicationFeatures(BaseModel):
     housing_status: HousingStatus
     proposed_credit_limit: float = Field(ge=0, description="申请的信用额度")
     payment_type: PaymentType
-    intended_balcon_amount: float = Field(description="计划存入金额（负数 = 缺失）")
+    intended_balcon_amount: float | None = Field(description="计划存入金额（负数或 null = 缺失）")
     # 下面三项顾客答不上来可以留空（null），系统按缺失处理
     current_address_months_count: float | None = Field(default=None, ge=-1)
     prev_address_months_count: float | None = Field(default=None, ge=-1)
@@ -58,9 +58,9 @@ class ApplicationFeatures(BaseModel):
     velocity_4w: float = Field(ge=0)
     days_since_request: float = Field(ge=0)
     device_os: DeviceOs
-    session_length_in_minutes: float = Field(ge=-1, description="-1 = 缺失")
+    session_length_in_minutes: float | None = Field(ge=-1, description="-1 或 null = 缺失")
     keep_alive_session: ZeroOne
-    device_distinct_emails_8w: float = Field(ge=-1, description="-1 = 缺失")
+    device_distinct_emails_8w: float | None = Field(ge=-1, description="-1 或 null = 缺失")
     device_fraud_count: float = Field(default=0, ge=0)
     source: Source
     foreign_request: ZeroOne

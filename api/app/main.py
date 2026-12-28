@@ -13,7 +13,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.db.repository import PostgresPredictionRepository, PredictionStore
+from app.db.repository import MySQLPredictionRepository, PredictionStore
 from app.routers import health, model_info, predict, predictions, sample
 from app.settings import Settings
 from fraud_detection.inference import FraudPredictor
@@ -39,7 +39,7 @@ def create_app(
                 logger.info("已加载模型 %s", app.state.predictor.model_version)
             except FileNotFoundError as e:
                 logger.warning("模型没加载：%s", e)
-        app.state.store = store or PostgresPredictionRepository(settings.database_url)
+        app.state.store = store or MySQLPredictionRepository(settings.database_url)
         app.state.store.init_schema()  # CREATE TABLE IF NOT EXISTS
         yield
 

@@ -20,6 +20,9 @@ dependencies = [
     "xgboost==3.4.1",
     "shap==0.54.1",
     "joblib==1.6.0",
+    # 连 MySQL；cryptography 是 MySQL 8 默认的密码验证方式要用的
+    "pymysql>=1.1",
+    "cryptography>=42",
 ]
 
 [project.optional-dependencies]
@@ -35,7 +38,6 @@ train = [
 api = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",
-    "psycopg[binary]>=3.2",
 ]
 # 开发：一条命令装好全部依赖  pip install -e ".[dev]"
 dev = [
@@ -47,6 +49,9 @@ dev = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"fraud_detection.database" = ["sql/*.sql"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "api/tests"]
