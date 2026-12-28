@@ -11,12 +11,12 @@ Data analysis and machine learning on the Kaggle Bank Account Fraud (BAF) datase
 
 Start with 01, the main analysis of the data.
 
-| Notebook | Content |
-|---|---|
-| `01_data_exploration.ipynb` | What is in the data, data quality, changes over time, how fraud differs from genuine applications, risky combinations |
-| `02_data_preprocessing.ipynb` | Missing values, cleaning, new features, encoding, star schema |
-| `03_model_training.ipynb` | Cross-validation and tuning on months 0-5, read from MySQL |
-| `04_model_evaluation_dashboard.ipynb` | Test on months 6-7 and on 5 other datasets, charts, metrics written back to MySQL |
+| Notebook | Section of the project design | Content |
+|---|---|---|
+| `01_data_exploration.ipynb` | 3.1 Exploratory data analysis | Missing and negative values, how fraud differs, new features, changes over time, cross-validation design |
+| `02_data_preprocessing.ipynb` | 3.2 Data preprocessing | Splitting missing values, new features, encoding, standardisation, star schema |
+| `03_model_training.ipynb` | 3.3 Three models | How the models work and why they were chosen, fair comparison, tuning (reads months 0-5 from MySQL) |
+| `04_model_evaluation_dashboard.ipynb` | 3.4 Model evaluation | Metrics, thresholds, SHAP, fairness, 5 other datasets, net benefit; metrics written back to MySQL |
 
 ## Folder structure
 
