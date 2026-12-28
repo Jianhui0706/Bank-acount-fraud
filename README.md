@@ -13,7 +13,7 @@ Start with 01, the main analysis of the data.
 
 | Notebook | Section of the project design | Content |
 |---|---|---|
-| `01_data_exploration.ipynb` | 3.1 Exploratory data analysis | Missing and negative values, how fraud differs, new features, changes over time, cross-validation design |
+| `01_data_exploration.ipynb` | 3.1 Exploratory data analysis | Summary statistics, distributions, outliers, missing and negative values, how fraud differs, new features, changes over time, Base against the 5 Variants, cross-validation design |
 | `02_data_preprocessing.ipynb` | 3.2 Data preprocessing | Splitting missing values, new features, encoding, standardisation, star schema |
 | `03_model_training.ipynb` | 3.3 Three models | How the models work and why they were chosen, fair comparison, tuning (reads months 0-5 from MySQL) |
 | `04_model_evaluation_dashboard.ipynb` | 3.4 Model evaluation | Metrics, thresholds, SHAP, fairness, 5 other datasets, net benefit; metrics written back to MySQL |

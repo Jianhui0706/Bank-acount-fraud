@@ -7,7 +7,7 @@ The raw data goes here. It is **not committed** (see `.gitignore`).
 
    ```bash
    python -m fraud_detection.data.loader            # extract Base.csv and save base.parquet
-   python -m fraud_detection.data.loader --all      # also Variant I-V (needed for the end of notebook 04)
+   python -m fraud_detection.data.loader --all      # also Variant I-V (compared in notebook 01, used for testing at the end of notebook 04)
    ```
 
 Afterwards this folder contains:
