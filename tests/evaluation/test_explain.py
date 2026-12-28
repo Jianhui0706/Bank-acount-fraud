@@ -14,7 +14,7 @@ def test_source_feature_merging():
         source_feature("device_distinct_emails_8w", merge_indicators=True)
         == "device_distinct_emails_8w"
     )
-    assert feature_label(col) == "前一地址居住月数（是否没填）"
+    assert feature_label(col) == "Months at previous address (is missing)"
 
 
 @pytest.mark.parametrize("name", list(MODELS))
@@ -26,6 +26,6 @@ def test_top5_reasons_and_global_importance(fake_train_test, name):
     assert len(reasons) == 3 and all(len(r) == 5 for r in reasons)
     first = reasons[0]
     assert [r["shap"] for r in first] == sorted((r["shap"] for r in first), reverse=True)
-    assert all(not r["feature"].endswith("_is_missing") for r in first)  # 并回原特征
+    assert all(not r["feature"].endswith("_is_missing") for r in first)  # merged back
     importance = explainer.global_importance(data.X_test.head(200))
     assert not any(f.startswith("housing_status_") for f in importance["feature"])

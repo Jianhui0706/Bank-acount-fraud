@@ -1,4 +1,4 @@
-// 最近的评估记录（用户故事 3）：数据来自数据库的 predictions 表，可按日期和风险等级筛选
+// Recent assessments from the predictions table, filtered by date and risk level
 import { useCallback, useEffect, useState } from "react";
 import { Card, DatePicker, Select, Space, Table, Tag } from "antd";
 import type { Dayjs } from "dayjs";
@@ -28,17 +28,17 @@ export default function RecentPredictionsTable({ refreshKey }: { refreshKey: num
 
   return (
     <Card
-      title="最近 20 条评估记录"
+      title="Last 20 assessments"
       style={{ marginTop: 16 }}
       extra={
         <Space>
           <Select
             allowClear
-            placeholder="风险等级"
+            placeholder="Risk level"
             style={{ width: 110 }}
             value={riskLevel}
             onChange={setRiskLevel}
-            options={["低", "中", "高"].map((v) => ({ value: v, label: `${v}风险` }))}
+            options={["Low", "Medium", "High"].map((v) => ({ value: v, label: `${v} risk` }))}
           />
           <DatePicker.RangePicker value={range} onChange={(v) => setRange(v)} />
         </Space>
@@ -51,20 +51,20 @@ export default function RecentPredictionsTable({ refreshKey }: { refreshKey: num
         dataSource={rows}
         pagination={false}
         columns={[
-          { title: "编号", dataIndex: "id", width: 80 },
+          { title: "No.", dataIndex: "id", width: 80 },
           {
-            title: "评估时间",
+            title: "Time",
             dataIndex: "created_at",
-            render: (v: string) => new Date(v).toLocaleString("zh-CN"),
+            render: (v: string) => new Date(v).toLocaleString("en-AU"),
           },
-          { title: "渠道", dataIndex: "channel", width: 80 },
-          { title: "风险概率", dataIndex: "fraud_probability", render: (v: number) => pct(v, 2) },
+          { title: "Channel", dataIndex: "channel", width: 100 },
+          { title: "Risk score", dataIndex: "fraud_probability", render: (v: number) => pct(v, 2) },
           {
-            title: "风险等级",
+            title: "Risk level",
             dataIndex: "risk_level",
             render: (v: RiskLevel) => <Tag color={RISK_COLORS[v]}>{v}</Tag>,
           },
-          { title: "开卡建议", dataIndex: "decision", render: (v: string) => DECISION_TEXT[v] ?? v },
+          { title: "Recommendation", dataIndex: "decision", render: (v: string) => DECISION_TEXT[v] ?? v },
         ]}
       />
     </Card>

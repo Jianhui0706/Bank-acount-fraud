@@ -1,6 +1,6 @@
-"""MLflow 记录：所有交叉验证和调参试验都记下来（3.3.4、工单 14）。
+"""MLflow logging of all cross-validation and tuning runs.
 
-查看记录（在项目根目录）：
+View the runs (in the project root):
     mlflow ui --backend-store-uri sqlite:///mlflow.db
 """
 
@@ -22,7 +22,7 @@ def setup_mlflow(experiment: str):
 
 @contextmanager
 def mlflow_run(experiment: str | None, run_name: str, nested: bool = False):
-    """experiment 为 None 时不记录（单元测试和快速试跑用）。"""
+    """No logging when experiment is None (unit tests and quick trials)."""
     if experiment is None:
         yield None
         return
@@ -32,7 +32,7 @@ def mlflow_run(experiment: str | None, run_name: str, nested: bool = False):
 
 
 def log_cv_result(result, extra_params: dict[str, Any] | None = None) -> None:
-    """把一次交叉验证的超参数、每折分数和平均分写进当前的 MLflow run。"""
+    """Log hyperparameters, fold scores and mean scores to the active MLflow run."""
     import mlflow
 
     if mlflow.active_run() is None:

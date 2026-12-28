@@ -1,4 +1,4 @@
-"""训练流程共用的数据准备：读 Base，切出 0–5 月（交叉验证用）和 6–7 月（最终测试用）。"""
+"""Training data: read Base from MySQL, split into months 0-5 (cross-validation) and 6-7 (test)."""
 
 from __future__ import annotations
 
@@ -7,7 +7,8 @@ from dataclasses import dataclass
 import pandas as pd
 
 from fraud_detection import config
-from fraud_detection.data.loader import load_dataset, split_features_target
+from fraud_detection.data.loader import split_features_target
+from fraud_detection.database.queries import load_applications
 from fraud_detection.validation.splits import split_train_test
 
 
@@ -22,11 +23,14 @@ class TrainTestData:
 
 
 def load_train_test(
-    dataset: str = "Base", sample_frac: float | None = None, df: pd.DataFrame | None = None
+    sample_frac: float | None = None, df: pd.DataFrame | None = None
 ) -> TrainTestData:
-    """sample_frac 只用来快速试跑（比如 0.1 = 每个月随机取 10%），正式结果用全部数据。"""
+    """sample_frac is for quick trials only (0.1 = a random 10% of each month).
+
+    Without df the data comes from the database; unit tests pass fake data and need no database.
+    """
     if df is None:
-        df = load_dataset(dataset)
+        df = load_applications()
     if sample_frac:
         df = (
             df.groupby("month", group_keys=False)

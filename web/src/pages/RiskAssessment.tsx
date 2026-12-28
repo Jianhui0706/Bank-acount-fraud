@@ -1,5 +1,5 @@
-// 顾客风险评估页：银行柜员用（用户故事 1、2、3）
-// 线上开卡系统（用户故事 4）不经过页面，直接调用同一个 POST /predict 接口
+// Risk assessment page for the bank teller
+// The online account-opening system calls the same POST /predict directly, without this page
 import { useState } from "react";
 import { Alert, App, Typography } from "antd";
 import { getSample, predict } from "../api/client";
@@ -22,7 +22,7 @@ export default function RiskAssessment() {
     try {
       const { features } = await getSample();
       setResult(null);
-      message.success("已载入一条 6–7 月测试数据里的申请");
+      message.success("Loaded an application from the test months 6-7");
       return features;
     } catch (e) {
       setError((e as Error).message);
@@ -36,8 +36,8 @@ export default function RiskAssessment() {
     setSubmitting(true);
     setError(null);
     try {
-      setResult(await predict("柜台", features));
-      setRefreshKey((k) => k + 1); // 刷新下方的评估记录
+      setResult(await predict("Branch", features));
+      setRefreshKey((k) => k + 1); // refresh the records below
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -47,7 +47,7 @@ export default function RiskAssessment() {
 
   return (
     <>
-      <Typography.Title level={3}>顾客风险评估</Typography.Title>
+      <Typography.Title level={3}>Risk Assessment</Typography.Title>
       {error && <Alert type="error" showIcon closable title={error} style={{ marginBottom: 16 }} />}
       <ApplicationForm
         loadingSample={loadingSample}

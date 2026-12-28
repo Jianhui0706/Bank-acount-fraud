@@ -1,14 +1,14 @@
-"""Optuna 调超参数（3.3.5，工单 14）。
+"""Tune hyperparameters with Optuna.
 
-每试一组超参数，就用 4 折 walk-forward 算平均 Recall@5%FPR 作为得分；Optuna 参考前面的结果
-决定下一组试什么。每个模型限定试验次数，所有试验记录到 MLflow。最后比较三种模型的最佳得分，
-选出最优模型，结果写进 models/best_params.json，供 train_final.py 使用。
+Every set of hyperparameters is scored by the 4-fold mean Recall@5%FPR; Optuna uses earlier results
+to choose the next set. The number of trials per model is limited and all trials go to MLflow.
+The best model and hyperparameters are written to models/best_params.json for train_final.py.
 
-命令行（在项目根目录）：
+Command line (in the project root):
     python -m fraud_detection.training.tune --model all --n-trials 20
     python -m fraud_detection.training.tune --model xgboost --n-trials 40 --timeout 3600
 
-Optuna 的进度存在 optuna.db，中断后用同样的命令再跑会接着之前的试验继续。
+Progress is stored in optuna.db: run the same command again to continue after an interruption.
 """
 
 from __future__ import annotations
@@ -25,6 +25,11 @@ from fraud_detection.training.data import TrainTestData, load_train_test
 from fraud_detection.training.tracking import log_cv_result, mlflow_run
 
 
+def completed_trials(study) -> list:
+    """Finished trials, without any that were interrupted halfway."""
+    return [t for t in study.trials if t.value is not None]
+
+
 def tune_model(
     spec: ModelSpec,
     data: TrainTestData,
@@ -33,7 +38,7 @@ def tune_model(
     experiment: str | None = "tuning",
     storage: str | None = None,
 ):
-    """返回 Optuna study；study.best_params 是最好的一组，study.best_value 是它的 4 折平均分。"""
+    """Return the Optuna study; best_params is the best set, best_value its 4-fold mean score."""
     import optuna
 
     def objective(trial: optuna.Trial) -> float:
@@ -47,8 +52,8 @@ def tune_model(
         trial.set_user_attr("cv_pr_auc", result.mean_pr_auc)
         trial.set_user_attr("fold_recall_at_5fpr", [f["recall_at_5fpr"] for f in result.folds])
         print(
-            f"  试验 {trial.number}：Recall@5%FPR {result.mean_recall:.4f}，"
-            f"PR-AUC {result.mean_pr_auc:.4f}，{params}"
+            f"  Trial {trial.number}: Recall@5%FPR {result.mean_recall:.4f}, "
+            f"PR-AUC {result.mean_pr_auc:.4f}, {params}"
         )
         return result.mean_recall
 
@@ -60,14 +65,14 @@ def tune_model(
         load_if_exists=storage is not None,
     )
     with mlflow_run(experiment, run_name=f"{spec.name} · Optuna"):
-        # 已经跑过的试验算在 n_trials 里，中断后接着跑不会多跑
-        remaining = max(n_trials - len(study.trials), 0)
+        # Finished trials count towards n_trials, so continuing after an interruption adds no extra
+        remaining = max(n_trials - len(completed_trials(study)), 0)
         study.optimize(objective, n_trials=remaining, timeout=timeout)
     return study
 
 
 def save_best_params(studies: dict, model_dir: Path) -> dict:
-    """把每个模型的最佳超参数和得分写进 best_params.json，并按 4 折平均 Recall@5%FPR 选出最优模型。"""
+    """Write best_params.json and select the model with the best 4-fold mean Recall@5%FPR."""
     path = model_dir / config.BEST_PARAMS_FILE
     summary = json.loads(path.read_text()) if path.exists() else {"models": {}}
     for name, study in studies.items():
@@ -77,12 +82,12 @@ def save_best_params(studies: dict, model_dir: Path) -> dict:
             "cv_recall_at_5fpr": best.value,
             "cv_pr_auc": best.user_attrs.get("cv_pr_auc"),
             "fold_recall_at_5fpr": best.user_attrs.get("fold_recall_at_5fpr"),
-            "n_trials": len(study.trials),
+            "n_trials": len(completed_trials(study)),
         }
     summary["best_model"] = max(
         summary["models"], key=lambda m: summary["models"][m]["cv_recall_at_5fpr"]
     )
-    summary["selection_rule"] = "4 折 walk-forward 平均 Recall@5%FPR 最高（不看测试集）"
+    summary["selection_rule"] = "Best 4-fold walk-forward mean Recall@5%FPR (test set not used)"
     summary["updated_at"] = datetime.now().isoformat(timespec="seconds")
     model_dir.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(summary, ensure_ascii=False, indent=2))
@@ -92,16 +97,20 @@ def save_best_params(studies: dict, model_dir: Path) -> dict:
 def load_best_params(model_dir: Path | None = None) -> dict:
     path = Path(model_dir or config.MODEL_DIR) / config.BEST_PARAMS_FILE
     if not path.exists():
-        raise FileNotFoundError(f"没找到 {path}，请先运行 python -m fraud_detection.training.tune")
+        raise FileNotFoundError(
+            f"{path} not found, run python -m fraud_detection.training.tune first"
+        )
     return json.loads(path.read_text())
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Optuna 调超参数")
+    parser = argparse.ArgumentParser(description="Tune hyperparameters with Optuna")
     parser.add_argument("--model", default="all", choices=["all", *MODELS])
-    parser.add_argument("--n-trials", type=int, default=20, help="每个模型最多试多少组超参数")
-    parser.add_argument("--timeout", type=int, default=None, help="每个模型最多跑多少秒")
-    parser.add_argument("--sample-frac", type=float, default=None, help="只用一部分数据试跑")
+    parser.add_argument("--n-trials", type=int, default=20, help="maximum trials per model")
+    parser.add_argument("--timeout", type=int, default=None, help="maximum seconds per model")
+    parser.add_argument(
+        "--sample-frac", type=float, default=None, help="quick trial on part of the data"
+    )
     parser.add_argument("--no-mlflow", action="store_true")
     args = parser.parse_args()
 
@@ -110,7 +119,7 @@ def main() -> None:
     specs = list(MODELS.values()) if args.model == "all" else [get_model(args.model)]
     studies = {}
     for spec in specs:
-        print(f"\n=== {spec.display_name}：最多 {args.n_trials} 组超参数 ===")
+        print(f"\n=== {spec.display_name}: up to {args.n_trials} trials ===")
         studies[spec.name] = tune_model(
             spec,
             data,
@@ -121,14 +130,14 @@ def main() -> None:
         )
 
     summary = save_best_params(studies, config.MODEL_DIR)
-    print("\n各模型最佳 4 折平均分：")
+    print("\nBest 4-fold mean score per model:")
     for name, info in summary["models"].items():
         print(
-            f"  {MODELS[name].display_name}: Recall@5%FPR {info['cv_recall_at_5fpr']:.4f}，"
-            f"PR-AUC {info['cv_pr_auc']:.4f}（{info['n_trials']} 组）"
+            f"  {MODELS[name].display_name}: Recall@5%FPR {info['cv_recall_at_5fpr']:.4f}, "
+            f"PR-AUC {info['cv_pr_auc']:.4f} ({info['n_trials']} trials)"
         )
-    print(f"最优模型：{MODELS[summary['best_model']].display_name}")
-    print(f"已写入 {config.MODEL_DIR / config.BEST_PARAMS_FILE}")
+    print(f"Selected model: {MODELS[summary['best_model']].display_name}")
+    print(f"Written to {config.MODEL_DIR / config.BEST_PARAMS_FILE}")
 
 
 if __name__ == "__main__":

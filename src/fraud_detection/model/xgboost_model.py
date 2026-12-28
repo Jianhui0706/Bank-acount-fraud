@@ -1,16 +1,16 @@
-"""3.3.3 XGBoost。
+"""XGBoost.
 
-文件不叫 xgboost.py，免得和 xgboost 库重名。
+The file is not called xgboost.py, to avoid a clash with the library.
 
-原理：很多棵比较浅的树一棵接一棵地长，每棵新树专门修正前面所有树还没预测对的部分
-（沿着损失函数的梯度方向）；用学习率、正则和早停防止学过头。
-为什么选它：表格数据上通常效果最好；能直接处理缺失值；scale_pos_weight 专门应对 1.10% 的不平衡。
+How it works: many shallow trees grow one after another, each correcting what the previous ones
+got wrong (gradient of the loss). Learning rate, regularisation and early stopping limit overfitting.
+Why: usually the best on tabular data; handles missing values; scale_pos_weight handles imbalance.
 
-    不平衡处理   scale_pos_weight（默认 = 训练数据里 正常条数 ÷ 欺诈条数）
-    早停         从传进来的训练数据里按标签分层随机留出 10% 盯着 PR-AUC，
-                 连续 early_stopping_rounds 轮没有提升就停。只用训练数据，不看验证月份。
-    要调的超参数  学习率、最大深度、子采样比例、列采样比例、正负样本权重、早停轮数
-    预处理       直接读 NaN + 序号编码（family="tree"）
+    Class imbalance   scale_pos_weight (default = genuine rows / fraud rows in the training data)
+    Early stopping    holds out a stratified 10% of the given training data, watches PR-AUC and
+                 stops after early_stopping_rounds without improvement. Never sees validation months.
+    Tuned             learning rate, depth, row and column sampling, class weight, early stopping rounds
+    Preprocessing     NaN read directly + ordinal encoding (family="tree")
 """
 
 from __future__ import annotations
@@ -26,9 +26,9 @@ from fraud_detection.model.base import ModelSpec, Params
 
 
 class EarlyStoppingXGBClassifier(ClassifierMixin, BaseEstimator):
-    """包了一层的 XGBClassifier：fit 时自己从训练数据里留出早停用的数据。
+    """XGBClassifier wrapper that holds out its own early-stopping data in fit.
 
-    这样它可以直接放进 sklearn Pipeline，交叉验证、调参、最终训练都不用单独处理早停。
+    It fits straight into a sklearn pipeline, so no other code has to deal with early stopping.
     """
 
     def __init__(
@@ -92,7 +92,7 @@ class EarlyStoppingXGBClassifier(ClassifierMixin, BaseEstimator):
 
     def predict_proba(self, X) -> np.ndarray:
         check_is_fitted(self, "model_")
-        return self.model_.predict_proba(X)  # 早停后自动只用到最好的那一轮
+        return self.model_.predict_proba(X)  # uses only the best round after early stopping
 
     def predict(self, X) -> np.ndarray:
         return (self.predict_proba(X)[:, 1] >= 0.5).astype(int)

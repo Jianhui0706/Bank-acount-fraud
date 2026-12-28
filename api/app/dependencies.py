@@ -1,4 +1,4 @@
-"""从 app.state 取出启动时加载好的模型和数据库对象，给各个接口用。"""
+"""Hand the model and database objects created at startup to the endpoints."""
 
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ def get_predictor(request: Request) -> FraudPredictor:
     if predictor is None:
         raise HTTPException(
             status_code=503,
-            detail="模型还没加载：请先在本机训练（python -m fraud_detection.training.train_final），"
-            "确认 models/ 里有 model.joblib 后重启后端",
+            detail="Model not loaded. Train it first (python -m fraud_detection.training.train_final), "
+            "check that models/ contains model.joblib, then restart the backend",
         )
     return predictor
 
@@ -25,6 +25,6 @@ def get_store(request: Request) -> PredictionStore:
     return request.app.state.store
 
 
-# 接口函数里直接写 predictor: PredictorDep、store: StoreDep
+# Endpoints simply declare predictor: PredictorDep, store: StoreDep
 PredictorDep = Annotated[FraudPredictor, Depends(get_predictor)]
 StoreDep = Annotated[PredictionStore, Depends(get_store)]

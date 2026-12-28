@@ -2,7 +2,7 @@ from fraud_detection.data import schema
 
 
 def test_feature_counts_match_plan():
-    # 1.2：32 列 = 30 个特征 + fraud_bool + month；5 个类别特征，6 个是 / 否特征
+    # 32 columns = 30 features + fraud_bool + month; 5 categorical and 6 yes / no features
     assert len(schema.RAW_FEATURES) == 30
     assert len(schema.BASE_COLUMNS) == 32
     assert len(schema.CATEGORICAL_FEATURES) == 5
@@ -11,7 +11,7 @@ def test_feature_counts_match_plan():
 
 
 def test_teller_and_system_features_cover_all_30():
-    # 2.2：柜员填 10 项，系统带入 20 项，合起来正好是 30 个特征，不重复
+    # Teller 10 items + system 20 items = exactly the 30 features, no duplicates
     assert len(schema.TELLER_FEATURES) == 10
     assert len(schema.SYSTEM_FEATURES) == 20
     assert set(schema.TELLER_FEATURES) | set(schema.SYSTEM_FEATURES) == set(schema.RAW_FEATURES)

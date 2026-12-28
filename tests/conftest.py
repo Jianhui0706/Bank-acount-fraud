@@ -1,4 +1,4 @@
-"""测试共用的数据：按真实结构造的假数据（见 fraud_detection.data.synthetic）。"""
+"""Shared test data: fake data with the real structure (see fraud_detection.data.synthetic)."""
 
 import pandas as pd
 import pytest
@@ -19,7 +19,7 @@ def fake_xy(fake_df):
 
 @pytest.fixture(scope="session")
 def fake_train_test():
-    """1.2 万条假申请切成 0–5 月和 6–7 月，模型相关的测试共用。"""
+    """12,000 fake applications split into months 0-5 and 6-7, shared by the model tests."""
     from fraud_detection.training.data import load_train_test
 
     return load_train_test(df=make_fake_applications(n_rows=12_000, seed=2))
@@ -27,7 +27,7 @@ def fake_train_test():
 
 @pytest.fixture(scope="session")
 def trained_model_dir(tmp_path_factory, fake_train_test):
-    """用默认超参数在假数据上跑一遍 train_final，得到一个完整的 models/ 目录。"""
+    """Run train_final with default hyperparameters on fake data to get a full models/ folder."""
     from fraud_detection.training.train_final import _defaults_as_best_params, train_and_evaluate
 
     model_dir = tmp_path_factory.mktemp("models")

@@ -1,92 +1,156 @@
-# 银行开户欺诈检测
+# Bank Account Opening Fraud Detection
 
-基于 Kaggle Bank Account Fraud（BAF）数据集的端到端机器学习项目：从数据观察、预处理、三种模型（逻辑回归、随机森林、XGBoost）到 FastAPI 后端、PostgreSQL 和 React 前端，全部先在本机跑通。
+Data analysis and machine learning on the Kaggle Bank Account Fraud (BAF) dataset: exploring the data, preprocessing, three models (Logistic Regression, Random Forest, XGBoost), a FastAPI backend, MySQL and a React frontend. Everything runs on one computer.
 
-- 任务：为每一条开户申请输出欺诈风险概率，给出风险等级（低 / 中 / 高）、开卡建议和前 5 个风险原因
-- 数据：`Base.csv`，100 万条申请，欺诈占 1.10%，8 个月（month 0–7）
-- 主指标：Recall@5%FPR（误报率不超过 5% 时能抓到多少欺诈），参考 PR-AUC
-- 验证：0–5 月做 4 折 walk-forward 交叉验证，6–7 月留作最终测试，只评估一次
+- Task: give every account opening application a fraud risk score, a risk level (Low / Medium / High), a recommendation and the top 5 risk reasons
+- Data: `Base.csv`, 1,000,000 applications, 1.10% fraud, 8 months (month 0-7)
+- Main metric: Recall@5%FPR (share of fraud detected at a false positive rate of at most 5%); PR-AUC as second metric
+- Validation: 4-fold walk-forward cross-validation on months 0-5; months 6-7 are the final test, used once
 
-## 目录结构
+**Project report**: [Project Proposal (PDF, 14 pages)](docs/project-proposal.pdf) with the business background, system design, main findings and model results. The single page with an AI chat box and the cloud deployment described there are planned and not built yet.
+
+## Notebooks
+
+Notebook 01 contains the main data analysis.
+
+| Notebook | Topic | Content |
+|---|---|---|
+| `01_data_exploration.ipynb` | Exploratory data analysis | Summary statistics, distributions, outliers, missing and negative values, fraud patterns, new features, monthly changes, comparison with the 5 Variants, cross-validation design |
+| `02_data_preprocessing.ipynb` | Data preprocessing | Splitting missing values, new features, encoding, standardisation, star schema |
+| `03_model_training.ipynb` | Model training | Models, comparison setup, experiments, tuning (reads months 0-5 from MySQL) |
+| `04_model_evaluation_dashboard.ipynb` | Model evaluation | Metrics, thresholds, SHAP, fairness, 5 other datasets, net benefit; metrics written back to MySQL |
+
+## Folder structure
 
 ```
-├── pyproject.toml          依赖，一条命令装好
-├── data/                   原始数据（不进 Git，见 data/README.md）
-├── notebooks/              EDA：01_数据观察、02_新特征与PCA
-├── models/                 训练好的模型和 model_info.json（不进 Git）
-├── reports/                训练生成的图和对比表（SHAP 重要性图、三模型对比表、Variant 结果）
-├── src/fraud_detection/    建模代码，训练和后端预测共用同一份
-│   ├── config.py           路径、月份划分、随机种子、5% 误报率
-│   ├── data/               schema.py（30 个特征分组）、loader.py（读 Base / Variant）
-│   ├── preprocessing/      missing.py、cleaning.py、features.py、pipeline.py
-│   ├── validation/         splits.py（walk-forward）、metrics.py（Recall@5%FPR、PR-AUC）
-│   ├── model/              每个模型一个文件
-│   ├── training/           交叉验证、Optuna 调参、最终训练
-│   ├── evaluation/         阈值、SHAP、公平性、Variant 测试
-│   └── inference/          加载模型，一条申请 → 风险结果
-├── api/                    后端 FastAPI + PostgreSQL
-├── web/                    前端 React + TypeScript + Ant Design + ECharts
-└── tests/                  单元测试，和 src 一一对应
+├── requirements.txt        everything to install, with pip install -r requirements.txt
+├── pyproject.toml          settings of the fraud_detection package, used by the Docker image
+├── data/                   raw data (not in Git, see data/README.md)
+├── docs/                   project report (PDF)
+├── notebooks/              the 4 notebooks above
+├── models/                 trained model and model_info.json (not in Git)
+├── optuna.db               tuning history; with it notebook 03 takes minutes instead of hours (not in Git)
+├── reports/                figures and tables, created when training runs from the command line
+├── docker-compose.yml      starts MySQL, the backend and the frontend
+├── src/fraud_detection/    modelling code, shared by training and the backend
+│   ├── config.py           paths, month split, random seed, 5% false positive rate
+│   ├── plotting.py         chart style of the notebooks
+│   ├── data/               schema.py (groups of the 30 features), loader.py (reads Base / Variants)
+│   ├── database/           MySQL star schema: SQL, loading, queries, model metrics
+│   ├── preprocessing/      missing.py, cleaning.py, features.py, pipeline.py
+│   ├── validation/         splits.py (walk-forward), metrics.py (Recall@5%FPR, PR-AUC)
+│   ├── model/              one file per model
+│   ├── training/           cross-validation, Optuna tuning, final training
+│   ├── evaluation/         thresholds, SHAP, fairness, Variant test, net benefit
+│   └── inference/          load the model, one application -> risk result
+├── api/                    backend: FastAPI + MySQL
+├── web/                    frontend: React + TypeScript + Ant Design + ECharts
+└── tests/                  unit tests, same structure as src
 ```
 
-## 本机运行
+## Run it
+
+Requirements: Python 3.12 or 3.13 and [Docker Desktop](https://docs.docker.com/desktop/setup/install/mac-install/), which runs MySQL. MySQL itself does not have to be installed. Run all commands in the project folder.
+
+### First time
 
 ```bash
-# 1. 装依赖（Python 3.11 及以上）
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"
+# 1. Create an environment and install everything: packages, Jupyter and the code of this project
+conda create -n fraud python=3.13 -y && conda activate fraud
+#    without Anaconda: python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
 
-# 2. 准备数据：把 Kaggle 下载的 archive.zip 放到 data/，然后
-python -m fraud_detection.data.loader
+# 2. Prepare the data (skip this if data/base.parquet already exists): put archive.zip from Kaggle in data/, then
+python -m fraud_detection.data.loader --all
 
-# 3. 跑测试（用按真实结构造的小样本，不需要真实数据）
-pytest
+# 3. Open Docker Desktop, start MySQL and load the data (1 fact table + 6 dimension tables)
+docker compose up -d --wait db
+python -m fraud_detection.database.load
+
+# 4. Open the notebooks and choose Run > Run All Cells
+jupyter lab
 ```
 
-## 训练流程（在真实数据上，本机运行）
+A `.env` file is not needed: the default user, password and database are the same in `docker-compose.yml` and in the code.
+
+### Every time after that
 
 ```bash
-# 工单 09、11–13：4 折 walk-forward 交叉验证（结果记录到 MLflow）
-python -m fraud_detection.training.cross_validate --model all                   # 三个模型的基线
-python -m fraud_detection.training.cross_validate --model logistic_regression --pca 5   # 加 / 不加 PCA
-python -m fraud_detection.training.cross_validate --model xgboost --feature-ablation    # 新特征有没有提升
+# Open Docker Desktop first
+conda activate fraud
+docker compose up -d --wait db     # the data is still there, no need to load it again
+jupyter lab
+```
 
-# 工单 14：Optuna 调超参数，每组超参数的得分 = 4 折平均 Recall@5%FPR，结果写进 models/best_params.json
+Notebook 01 only reads the files in `data/` and does not need Docker. `docker compose stop db` stops MySQL and keeps the data; `docker compose down -v` deletes the data.
+
+### Check the database
+
+```bash
+docker compose exec db mysql -ufraud -pfraud bank_fraud -e "SELECT COUNT(*) AS applications, SUM(fraud_bool) AS fraud FROM fact_application"
+# expected: 1000000 applications, 11029 fraud
+```
+
+MySQL Workbench: host `127.0.0.1`, port `3306`, user and password `fraud`, database `bank_fraud`.
+
+### If something goes wrong
+
+| Message | Solution |
+|---|---|
+| `Cannot connect to the Docker daemon` | Open Docker Desktop and wait until it is running |
+| `Can't connect to MySQL server` | Run `docker compose up -d --wait db` |
+| Port 3306 `already in use` or `already allocated` | Another MySQL is running on this computer; stop it first |
+| `fact_application already has data` | The data is already loaded; to load it again add `--replace` |
+| XGBoost: `libomp` not found (Mac) | Run `brew install libomp` once |
+
+### Tests
+
+```bash
+pytest     # small fake samples, no real data needed
+```
+
+## Training from the command line
+
+The notebooks use the same code, so this is only needed to train without opening them.
+
+```bash
+# 4-fold walk-forward cross-validation (logged to MLflow)
+python -m fraud_detection.training.cross_validate --model all                   # baseline of the three models
+python -m fraud_detection.training.cross_validate --model logistic_regression --pca 5   # with and without PCA
+python -m fraud_detection.training.cross_validate --model xgboost --feature-ablation    # effect of the new features
+
+# Tune hyperparameters with Optuna; the result goes to models/best_params.json
 python -m fraud_detection.training.tune --model all --n-trials 20
 
-# 工单 15–18：0–5 月重训、定阈值、6–7 月只测一次、SHAP、公平性，保存到 models/
+# Retrain on months 0-5, set the thresholds, test once on months 6-7, SHAP, fairness, save to models/
 python -m fraud_detection.training.train_final
 
-# 工单 29：在 Variant I–V 的 6–7 月上测试（先 python -m fraud_detection.data.loader --all）
+# Test on months 6-7 of Variant I-V
 python -m fraud_detection.evaluation.variants
 
-# 查看所有实验记录
+# View all experiments
 mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```
 
-想先快速走通，可以给 cross_validate、tune、train_final 加 `--sample-frac 0.1`（每个月只取 10%），正式结果不要加。
+For a quick trial add `--sample-frac 0.1` to cross_validate, tune or train_final (10% of each month). Do not use it for final results.
 
-## 前端、后端和数据库
+## Frontend, backend and database
 
 ```bash
 docker compose up --build
-# 前端 http://localhost:8080（顾客风险评估、模型效果展示）
-# 后端接口文档 http://localhost:8000/docs，PostgreSQL 在 5432
+# Frontend http://localhost:8080 (risk assessment, model performance)
+# API documentation http://localhost:8000/docs, MySQL on port 3306
 ```
 
-要先在本机训练好模型（`models/` 里有 `model.joblib`），后端启动时只加载、不训练。接口和测试见 [api/README.md](api/README.md)，页面见 [web/README.md](web/README.md)。
+`models/` must contain `model.joblib` (created by notebook 04 or by training); the backend only loads it. See [api/README.md](api/README.md) for the endpoints and [web/README.md](web/README.md) for the pages.
 
-## 预处理一览（计划书 3.2）
+## Preprocessing
 
-| 步骤 | 代码 | 做什么 |
-| --- | --- | --- |
-| 缺失值拆分 | `preprocessing/missing.py` | 6 个用负数表示缺失的特征，各拆成「真实数值（没填为 NaN）」和 0 / 1「是否缺失」 |
-| 清洗 | `preprocessing/cleaning.py` | credit_risk_score 负值保留；velocity_6h 截断到 0；删 device_fraud_count |
-| 新特征 | `preprocessing/features.py` | velocity_ratio、limit_income_ratio、addr_total_months、phone_valid_count、email_risk、dob_email_bin |
-| 按模型编码 | `preprocessing/pipeline.py` | 逻辑回归：中位数占位 + 标准化 + 独热编码；随机森林和 XGBoost：直接读 NaN + 序号编码 |
+| Step | Code | What it does |
+|---|---|---|
+| Split missing values | `preprocessing/missing.py` | 6 features use negative numbers for missing values; each becomes the real value (NaN if missing) and a 0 / 1 "is missing" feature |
+| Clean | `preprocessing/cleaning.py` | keep negative credit_risk_score; cap velocity_6h at 0; drop device_fraud_count |
+| New features | `preprocessing/features.py` | velocity_ratio, limit_income_ratio, addr_total_months, phone_valid_count, email_risk, dob_email_bin |
+| Encode per model | `preprocessing/pipeline.py` | Logistic Regression: median placeholder + standardisation + one-hot; Random Forest and XGBoost: NaN read directly + ordinal encoding |
 
-age_group（<50 / ≥50）不进模型，只在公平性检查时分组用；month 只用来划分训练和验证，不作为特征。
-
-## 进度
-
-按 Jira Sprint 1 的工单顺序推进，详见计划书第四部分。
+The age group (<50 / ≥50) is never a feature, only used for the fairness check. month is only used to split the data.

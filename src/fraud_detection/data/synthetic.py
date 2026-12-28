@@ -1,7 +1,7 @@
-"""按真实数据结构造的「假数据」，只用于单元测试和本地开发。
+"""Fake data with the structure of the real data, for unit tests and local development only.
 
-列名、类型、取值范围、缺失的写法（-1 和任意负值）、月份都和 Base.csv 一样，
-但数值是随机生成的，**不能用来得出任何结论**。真实结果只来自 data/ 下的 Base.csv。
+Column names, types, value ranges, the way missing values are written and the months match
+Base.csv, but the values are random. **Never draw conclusions from it.**
 """
 
 from __future__ import annotations
@@ -15,10 +15,10 @@ from fraud_detection.data.schema import BASE_COLUMNS, CATEGORY_VALUES
 def make_fake_applications(
     n_rows: int = 2_000, fraud_rate: float = 0.05, seed: int = 0
 ) -> pd.DataFrame:
-    """生成 n_rows 条假申请，32 列，和 Base.csv 的列顺序一致。
+    """Generate n_rows fake applications with 32 columns in the order of Base.csv.
 
-    fraud_rate 默认比真实的 1.10% 高，是为了小样本里也有足够的欺诈样本跑测试。
-    欺诈样本被故意做得更容易缺失、信用分更高，让模型在测试里有东西可学。
+    fraud_rate is higher than the real 1.10% so that small samples still contain enough fraud.
+    Fraud rows get more missing values and higher scores, so the model has something to learn.
     """
     rng = np.random.default_rng(seed)
     n = n_rows

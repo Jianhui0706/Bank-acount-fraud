@@ -1,4 +1,4 @@
-// SHAP 特征重要性图（用户故事 6）：模型主要看什么
+// SHAP feature importance: what the model mainly looks at
 import { useMemo } from "react";
 import type { ModelInfo } from "../api/types";
 import EChart from "./EChart";
@@ -9,8 +9,8 @@ export default function ShapImportanceChart({ items }: { items: ModelInfo["shap_
     () => ({
       tooltip: { trigger: "axis", axisPointer: { type: "shadow" } },
       grid: { left: 230, right: 30, top: 10, bottom: 30 },
-      xAxis: { type: "value", name: "平均 |SHAP 值|" },
-      yAxis: { type: "category", data: top.map((d) => d.label_zh) },
+      xAxis: { type: "value", name: "Mean |SHAP value|" },
+      yAxis: { type: "category", data: top.map((d) => d.label) },
       series: [
         {
           type: "bar",

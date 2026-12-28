@@ -1,8 +1,8 @@
-"""3.1.1 / 3.1.2 的另外三步清洗：
+"""The other cleaning rules:
 
-credit_risk_score    负值是本来就可以为负的风险分，保留原值（这里什么都不做）
-velocity_6h          有 44 个负值，速度不该为负，截断到 0
-device_fraud_count   100 万行全是 0，没有任何信息，删除
+credit_risk_score    negative values are valid scores and stay as they are (nothing to do here)
+velocity_6h          44 negative values; a speed cannot be negative, so capped at 0
+device_fraud_count   0 in all 1,000,000 rows, carries no information, dropped
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from fraud_detection.preprocessing._utils import require_columns
 
 
 class Cleaner(TransformerMixin, BaseEstimator):
-    """把 clip_at_zero 里的特征截断到 0，删掉 drop 里的常数特征。"""
+    """Cap the clip_at_zero features at 0 and drop the constant features in drop."""
 
     def __init__(
         self,
