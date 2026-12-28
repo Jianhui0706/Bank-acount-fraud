@@ -1,16 +1,16 @@
-"""3.3.1 逻辑回归（线性模型，基线）。
+"""Logistic regression (linear model, baseline).
 
-原理：给每个特征一个权重，把「特征 × 权重」加起来，再用 sigmoid 压成 0 到 1 之间的概率。
-为什么选它：简单、训练快、每个权重都能解释；复杂模型必须明显比它好才值得用。
-也是「加 PCA / 不加 PCA」对比实验用的模型（3.1.3）。
+How it works: each feature gets a weight; the weighted sum is squashed into 0-1 by a sigmoid.
+Why: simple, fast, every weight can be explained. A complex model must clearly beat it.
+It is also the model used to test whether adding PCA components helps.
 
-    不平衡处理   class_weight="balanced"
-    要调的超参数  正则强度 C（正则类型固定为 L2）
-    求解器       lbfgs
-    预处理       中位数占位 + 标准化 + 独热编码（family="linear"）
+    Class imbalance   class_weight="balanced"
+    Tuned             regularisation strength C (always L2)
+    Solver            lbfgs
+    Preprocessing     median placeholder + standardisation + one-hot encoding (family="linear")
 
-为什么不调 L1（2026-12-06 Leo 定）：L1 只能用 saga 求解器，在 66 万行、加了类别权重的数据上
-100 轮要 79 秒还不收敛；L2 用 lbfgs 一折 6 秒就收敛（按真实结构造的 100 万条数据上实测）。
+Why L1 is not tuned: L1 needs the saga solver, which had not converged after 100 iterations
+(79 s) on 660,000 weighted rows. L2 with lbfgs converges in about 6 s per fold.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ def suggest_params(trial) -> Params:
 
 
 def make_estimator(params: Params) -> LogisticRegression:
-    # scikit-learn 1.8 起不再写 penalty="l2"，默认 l1_ratio=0 就是 L2
+    # From scikit-learn 1.8 penalty="l2" is no longer written; the default l1_ratio=0 is L2
     return LogisticRegression(
         C=params["C"],
         solver="lbfgs",
@@ -43,7 +43,7 @@ def make_estimator(params: Params) -> LogisticRegression:
 
 SPEC = ModelSpec(
     name="logistic_regression",
-    display_name="逻辑回归",
+    display_name="Logistic Regression",
     family="linear",
     default_params=DEFAULT_PARAMS,
     suggest_params=suggest_params,

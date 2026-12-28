@@ -1,14 +1,14 @@
-"""三种模型共用的接口（3.3）。
+"""The interface shared by the three models.
 
-每个模型文件（logistic_regression.py、random_forest.py、xgboost_model.py）都定义一个 ModelSpec，
-写清楚四件事：
+Each model file (logistic_regression.py, random_forest.py, xgboost_model.py) defines a ModelSpec
+with four things:
 
-    family          用哪种预处理（'linear' 或 'tree'，见 preprocessing/pipeline.py）
-    default_params  不调参时用的超参数
-    suggest_params  Optuna 怎么搜索超参数（3.3.5 的表）
-    make_estimator  用一组超参数造出模型
+    family          which preprocessing to use ('linear' or 'tree', see preprocessing/pipeline.py)
+    default_params  hyperparameters used without tuning
+    suggest_params  how Optuna searches the hyperparameters
+    make_estimator  builds the model from a set of hyperparameters
 
-这样交叉验证、调参、最终训练对三种模型用的是同一套代码，比较才公平（3.3.4）。
+Cross-validation, tuning and final training then run the same code for all three: a fair comparison.
 """
 
 from __future__ import annotations
@@ -27,11 +27,11 @@ Params = dict[str, Any]
 
 @dataclass(frozen=True)
 class ModelSpec:
-    name: str  # 代码里用的名字，例如 "xgboost"
-    display_name: str  # 页面和报告里显示的名字，例如 "XGBoost"
+    name: str  # name used in code, e.g. "xgboost"
+    display_name: str  # name shown on the page and in the report, e.g. "XGBoost"
     family: ModelFamily
     default_params: Params
-    suggest_params: Callable[[Any], Params]  # 参数是 optuna.Trial
+    suggest_params: Callable[[Any], Params]  # takes an optuna.Trial
     make_estimator: Callable[[Params], Any]
 
     def build_pipeline(
@@ -40,7 +40,7 @@ class ModelSpec:
         new_features: Sequence[str] = NEW_FEATURES,
         pca_components: int | None = None,
     ) -> Pipeline:
-        """预处理 + 模型，一个 Pipeline。fit 时两部分都只用传进来的训练数据。"""
+        """Preprocessing + model in one pipeline. Both are fitted on the given training data only."""
         merged = {**self.default_params, **(params or {})}
         return Pipeline(
             [

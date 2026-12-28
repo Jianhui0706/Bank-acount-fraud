@@ -1,12 +1,12 @@
-// 布局和路由：只有两个页面（计划书 2.2）
+// Layout and routes: two pages
 import { Layout, Menu } from "antd";
 import { Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import ModelPerformance from "./pages/ModelPerformance";
 import RiskAssessment from "./pages/RiskAssessment";
 
 const PAGES = [
-  { key: "/assessment", label: "顾客风险评估", element: <RiskAssessment /> },
-  { key: "/performance", label: "模型效果展示", element: <ModelPerformance /> },
+  { key: "/assessment", label: "Risk Assessment", element: <RiskAssessment /> },
+  { key: "/performance", label: "Model Performance", element: <ModelPerformance /> },
 ];
 
 export default function App() {
@@ -17,7 +17,7 @@ export default function App() {
     <Layout style={{ minHeight: "100vh" }}>
       <Layout.Header style={{ display: "flex", alignItems: "center", gap: 32 }}>
         <div style={{ color: "#fff", fontSize: 18, fontWeight: 600, whiteSpace: "nowrap" }}>
-          银行开户欺诈检测
+          Bank Account Opening Fraud Detection
         </div>
         <Menu
           theme="dark"

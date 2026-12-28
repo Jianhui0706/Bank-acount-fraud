@@ -13,5 +13,5 @@ def test_tune_and_save_best_params(tmp_path, fake_train_test):
     assert set(summary["models"]) == set(MODELS)
     best = summary["best_model"]
     scores = {m: info["cv_recall_at_5fpr"] for m, info in summary["models"].items()}
-    assert scores[best] == max(scores.values())  # 按交叉验证分数选，不看测试集
+    assert scores[best] == max(scores.values())  # selected by CV score, not by the test set
     assert load_best_params(tmp_path) == json.loads((tmp_path / "best_params.json").read_text())

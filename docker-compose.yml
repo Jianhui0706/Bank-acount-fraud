@@ -1,10 +1,10 @@
-# 一条命令在本机启动前端、后端和 MySQL（工单 23、27）：docker compose up --build
-#   前端 http://localhost:8080   后端接口文档 http://localhost:8000/docs
-# 启动前先在本机训练好模型（models/ 里要有 model.joblib），见 README。
+# Start frontend, backend and MySQL with one command: docker compose up --build
+#   Frontend http://localhost:8080   API documentation http://localhost:8000/docs
+# Train the model first (models/ must contain model.joblib), see README.
 services:
   db:
     image: mysql:8.4
-    # local-infile：允许 fraud_detection.database.load 用 LOAD DATA LOCAL INFILE 批量载入
+    # local-infile: lets fraud_detection.database.load bulk load with LOAD DATA LOCAL INFILE
     command: --local-infile=1 --character-set-server=utf8mb4
     environment:
       MYSQL_USER: ${MYSQL_USER:-fraud}
@@ -14,9 +14,9 @@ services:
     volumes:
       - mysqldata:/var/lib/mysql
     ports:
-      - "127.0.0.1:3306:3306" # 只有本机能连：MySQL Workbench 和 Notebook 用
+      - "127.0.0.1:3306:3306" # this computer only: for MySQL Workbench and the notebooks
     healthcheck:
-      # 用 127.0.0.1（TCP）检查：第一次启动的初始化阶段只开 socket，不会被误判成已就绪
+      # Check over 127.0.0.1 (TCP): the first initialisation only opens a socket, so it is not ready yet
       test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u$${MYSQL_USER} -p$${MYSQL_PASSWORD} --silent"]
       interval: 5s
       timeout: 3s
@@ -30,7 +30,7 @@ services:
       DATABASE_URL: mysql://${MYSQL_USER:-fraud}:${MYSQL_PASSWORD:-fraud}@db:3306/${MYSQL_DATABASE:-bank_fraud}
       CORS_ORIGINS: http://localhost:5173,http://localhost:8080
     volumes:
-      - ./models:/srv/models:ro # 本机训练好的模型，只读
+      - ./models:/srv/models:ro # locally trained model, read-only
     ports:
       - "8000:8000"
     depends_on:

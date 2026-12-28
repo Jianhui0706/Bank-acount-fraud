@@ -46,7 +46,7 @@ def test_parquet_names():
 
 
 def test_split_drops_label_month_and_variant_extra_columns(small_df):
-    # Variant III、V 多出的 x1、x2 预测前去掉（5.2）
+    # The extra x1 and x2 of Variant III and V are dropped before prediction
     df = small_df.assign(x1=0.5, x2=0.5)
     X, y, month = loader.split_features_target(df)
     assert list(X.columns) == RAW_FEATURES

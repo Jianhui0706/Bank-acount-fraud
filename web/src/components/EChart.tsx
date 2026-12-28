@@ -1,4 +1,4 @@
-// ECharts 的一个小包装：传 option 进来就画图，窗口大小变化时自动重画
+// Small ECharts wrapper: draws the given option and redraws when the window is resized
 import { useEffect, useRef } from "react";
 import * as echarts from "echarts";
 

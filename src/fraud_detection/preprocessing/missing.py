@@ -1,16 +1,16 @@
-"""3.2.1 缺失值拆分：6 个用负数表示缺失的特征，每个拆成两个特征。
+"""Split missing values: each of the 6 features that use negatives for missing becomes two.
 
-    原特征          只留真实数值，原来用负数顶替的地方改成 NaN
-    <特征>_is_missing   0 / 1，1 表示这一项没填
+    original feature      real values only; negative placeholders become NaN
+    <feature>_is_missing  0 / 1, where 1 means the item was not provided
 
-以 prev_address_months_count 为例：
+Example, prev_address_months_count:
 
-    原始值      拆分后的数值    是否缺失
+    raw value   value after split   is missing
     24          24             0
     0           0              0
-    -1（没填）   NaN            1
+    -1          NaN                 1
 
-这一步对三种模型完全一样。拆完之后数值里剩下的 NaN 怎么办，按模型不同（见 pipeline.py）。
+This step is the same for all models. What happens to the NaN depends on the model (pipeline.py).
 """
 
 from __future__ import annotations
@@ -27,9 +27,9 @@ from fraud_detection.preprocessing._utils import require_columns
 
 
 class MissingValueSplitter(TransformerMixin, BaseEstimator):
-    """负数 → NaN，并为每个特征加一个 0 / 1 的「是否缺失」特征。
+    """Negative -> NaN, plus one 0 / 1 "is missing" feature per column.
 
-    已经是 NaN 的值（比如柜员把选填项留空）也算缺失。
+    Values that are already NaN (an optional item left blank by the teller) also count as missing.
     """
 
     def __init__(self, columns: Sequence[str] = tuple(NEGATIVE_AS_MISSING)):

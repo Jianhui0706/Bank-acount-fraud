@@ -1,4 +1,4 @@
-"""3.1.5 交叉验证划分和 3.4.1 打分函数。"""
+"""Cross-validation splits and scoring functions."""
 
 from fraud_detection.validation.metrics import (
     pr_auc,

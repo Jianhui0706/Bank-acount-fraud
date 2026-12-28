@@ -1,15 +1,15 @@
-"""数据的结构：有哪些列、每个特征属于哪一类（计划书 1.2、2.2）。
+"""Structure of the data: which columns exist and which group each feature belongs to.
 
-其他模块都从这里取特征清单，不在各处手写列名。
+Every other module takes its feature lists from here instead of typing column names again.
 """
 
 from __future__ import annotations
 
-# ---------- 标签和月份 ----------
-TARGET = "fraud_bool"  # 1 = 欺诈，0 = 正常
-MONTH = "month"  # 0–7，只用来划分训练和验证数据，不作为特征
+# ---------- Label and month ----------
+TARGET = "fraud_bool"  # 1 = fraud, 0 = genuine
+MONTH = "month"  # 0-7, only used to split the data, never as a feature
 
-# ---------- 30 个特征（按 Base.csv 里的列顺序） ----------
+# ---------- 30 features (in the column order of Base.csv) ----------
 RAW_FEATURES: list[str] = [
     "income",
     "name_email_similarity",
@@ -43,13 +43,13 @@ RAW_FEATURES: list[str] = [
     "device_fraud_count",
 ]
 
-# Base.csv 的 32 列 = 30 个特征 + 标签 + 月份
+# The 32 columns of Base.csv = 30 features + label + month
 BASE_COLUMNS: list[str] = [TARGET, *RAW_FEATURES, MONTH]
 
-# Variant III 和 V 多出的两列，预测前去掉（第五部分 5.2）
+# Extra columns in Variant III and V, dropped before prediction
 VARIANT_EXTRA_COLUMNS: list[str] = ["x1", "x2"]
 
-# ---------- 5 个类别特征（存的是文字代码） ----------
+# ---------- 5 categorical features (stored as text codes) ----------
 CATEGORY_VALUES: dict[str, list[str]] = {
     "payment_type": ["AA", "AB", "AC", "AD", "AE"],
     "employment_status": ["CA", "CB", "CC", "CD", "CE", "CF", "CG"],
@@ -59,7 +59,7 @@ CATEGORY_VALUES: dict[str, list[str]] = {
 }
 CATEGORICAL_FEATURES: list[str] = list(CATEGORY_VALUES)
 
-# ---------- 6 个「是 / 否」特征（只有 0 和 1，不需要编码） ----------
+# ---------- 6 yes / no features (only 0 and 1, no encoding needed) ----------
 BINARY_FEATURES: list[str] = [
     "email_is_free",
     "phone_home_valid",
@@ -69,13 +69,13 @@ BINARY_FEATURES: list[str] = [
     "keep_alive_session",
 ]
 
-# ---------- 其余 19 个是数值特征 ----------
+# ---------- The other 19 are numeric ----------
 NUMERIC_FEATURES: list[str] = [
     f for f in RAW_FEATURES if f not in CATEGORICAL_FEATURES and f not in BINARY_FEATURES
 ]
 
-# ---------- 6 个用负数表示缺失的特征（3.1.1） ----------
-# 5 个用 -1，intended_balcon_amount 用任意负值
+# ---------- 6 features that use negative numbers for missing values ----------
+# 5 use -1, intended_balcon_amount uses any negative value
 NEGATIVE_AS_MISSING: list[str] = [
     "intended_balcon_amount",
     "prev_address_months_count",
@@ -86,15 +86,15 @@ NEGATIVE_AS_MISSING: list[str] = [
 ]
 MISSING_INDICATOR_SUFFIX = "_is_missing"
 
-# ---------- 负值不是缺失的两个特征（3.1.2） ----------
-KEEP_NEGATIVE = "credit_risk_score"  # 本来就可以为负的风险分，保留原值
-CLIP_AT_ZERO = "velocity_6h"  # 速度不该为负，截断到 0
+# ---------- 2 features whose negative values do not mean missing ----------
+KEEP_NEGATIVE = "credit_risk_score"  # a score that can be negative, kept as it is
+CLIP_AT_ZERO = "velocity_6h"  # a speed cannot be negative, capped at 0
 
-# ---------- 常数特征（3.1.1），删除 ----------
+# ---------- Constant feature, dropped ----------
 CONSTANT_FEATURES: list[str] = ["device_fraud_count"]
 
-# ---------- 顾客风险评估页：谁提供哪些特征（2.2） ----------
-# 柜员可以直接问顾客、或从申请表上看到的 10 项
+# ---------- Risk assessment page: who provides which feature ----------
+# 10 items the teller can ask the customer or read from the application form
 TELLER_FEATURES: list[str] = [
     "income",
     "customer_age",
@@ -107,53 +107,53 @@ TELLER_FEATURES: list[str] = [
     "prev_address_months_count",
     "bank_months_count",
 ]
-# 这四项顾客答不上来可以留空，系统按缺失处理
+# The customer may not know these four; they can be left blank and count as missing
 TELLER_OPTIONAL_FEATURES: list[str] = [
     "intended_balcon_amount",
     "current_address_months_count",
     "prev_address_months_count",
     "bank_months_count",
 ]
-# 由银行内部系统算出或查出的 20 项，页面上只读显示
+# 20 items computed or looked up by the bank's systems, read-only on the page
 SYSTEM_FEATURES: list[str] = [f for f in RAW_FEATURES if f not in TELLER_FEATURES]
 
-# ---------- 中文说明（1.2 的表），用于页面和风险原因 ----------
-FEATURE_LABELS_ZH: dict[str, str] = {
-    "income": "收入（分位数）",
-    "name_email_similarity": "姓名与邮箱的相似度",
-    "prev_address_months_count": "前一地址居住月数",
-    "current_address_months_count": "当前地址居住月数",
-    "customer_age": "年龄（按 10 岁分组）",
-    "days_since_request": "距离提交申请的天数",
-    "intended_balcon_amount": "计划存入金额",
-    "payment_type": "付款方式",
-    "zip_count_4w": "同一邮编 4 周内的申请数",
-    "velocity_6h": "过去 6 小时平均申请量",
-    "velocity_24h": "过去 24 小时平均申请量",
-    "velocity_4w": "过去 4 周平均申请量",
-    "bank_branch_count_8w": "同一网点 8 周内的申请数",
-    "date_of_birth_distinct_emails_4w": "同一生日 4 周内关联的邮箱数",
-    "employment_status": "就业状态",
-    "credit_risk_score": "内部信用分",
-    "email_is_free": "是否免费邮箱",
-    "housing_status": "住房状态",
-    "phone_home_valid": "家庭电话是否有效",
-    "phone_mobile_valid": "手机号是否有效",
-    "bank_months_count": "在前一家银行的月数",
-    "has_other_cards": "是否持有本行其他卡",
-    "proposed_credit_limit": "申请的信用额度",
-    "foreign_request": "是否来自境外",
-    "source": "申请渠道",
-    "session_length_in_minutes": "会话时长（分钟）",
-    "device_os": "操作系统",
-    "keep_alive_session": "是否保持登录",
-    "device_distinct_emails_8w": "同一设备 8 周内的邮箱数",
-    "device_fraud_count": "设备历史欺诈次数",
+# ---------- Readable labels, used on the page, in charts and in the risk reasons ----------
+FEATURE_LABELS: dict[str, str] = {
+    "income": "Income (quantile)",
+    "name_email_similarity": "Name-email similarity",
+    "prev_address_months_count": "Months at previous address",
+    "current_address_months_count": "Months at current address",
+    "customer_age": "Age (10-year groups)",
+    "days_since_request": "Days since application",
+    "intended_balcon_amount": "Intended transfer amount",
+    "payment_type": "Payment type",
+    "zip_count_4w": "Applications from same postcode (4 weeks)",
+    "velocity_6h": "Application rate, last 6 hours",
+    "velocity_24h": "Application rate, last 24 hours",
+    "velocity_4w": "Application rate, last 4 weeks",
+    "bank_branch_count_8w": "Applications at same branch (8 weeks)",
+    "date_of_birth_distinct_emails_4w": "Emails with same birth date (4 weeks)",
+    "employment_status": "Employment status",
+    "credit_risk_score": "Internal credit risk score",
+    "email_is_free": "Free email provider",
+    "housing_status": "Housing status",
+    "phone_home_valid": "Home phone valid",
+    "phone_mobile_valid": "Mobile phone valid",
+    "bank_months_count": "Months with previous bank",
+    "has_other_cards": "Has other cards from this bank",
+    "proposed_credit_limit": "Proposed credit limit",
+    "foreign_request": "Request from abroad",
+    "source": "Application source",
+    "session_length_in_minutes": "Session length (minutes)",
+    "device_os": "Operating system",
+    "keep_alive_session": "Stayed logged in",
+    "device_distinct_emails_8w": "Emails on same device (8 weeks)",
+    "device_fraud_count": "Past fraud on this device",
 }
 
 
 def missing_indicator_name(feature: str) -> str:
-    """「是否缺失」特征的列名，例如 prev_address_months_count_is_missing。"""
+    """Name of the "is missing" feature, e.g. prev_address_months_count_is_missing."""
     return f"{feature}{MISSING_INDICATOR_SUFFIX}"
 
 
@@ -165,7 +165,7 @@ def _check() -> None:
     assert len(NUMERIC_FEATURES) == 19
     assert len(TELLER_FEATURES) == 10
     assert len(SYSTEM_FEATURES) == 20
-    assert set(FEATURE_LABELS_ZH) == set(RAW_FEATURES)
+    assert set(FEATURE_LABELS) == set(RAW_FEATURES)
 
 
 _check()

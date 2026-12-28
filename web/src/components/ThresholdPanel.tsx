@@ -1,4 +1,4 @@
-// 阈值滑块（用户故事 5）：拖动阈值，召回率和误报率跟着变。数据是 6–7 月测试集上算好的曲线。
+// Threshold slider: recall and FPR follow the threshold. Data: a curve computed on months 6-7.
 import { useMemo, useState } from "react";
 import { Col, Row, Slider, Statistic, Typography } from "antd";
 import type { CurvePoint, Thresholds } from "../api/types";
@@ -27,28 +27,28 @@ export default function ThresholdPanel({ curve, thresholds }: Props) {
   const option = useMemo(
     () => ({
       tooltip: { trigger: "axis", valueFormatter: (v: number) => pct(v) },
-      legend: { data: ["召回率", "误报率"], top: 0, right: 0 },
+      legend: { data: ["Recall", "False positive rate"], top: 0, right: 0 },
       grid: { left: 50, right: 40, top: 40, bottom: 50 },
       xAxis: {
         type: "category",
-        name: "阈值",
+        name: "Threshold",
         data: curve.map((p) => p.threshold.toFixed(3)),
         axisLabel: { interval: Math.ceil(curve.length / 8) },
       },
       yAxis: { type: "value", max: 1, axisLabel: { formatter: (v: number) => `${v * 100}%` } },
       series: [
         {
-          name: "召回率",
+          name: "Recall",
           type: "line",
           showSymbol: false,
           data: curve.map((p) => p.recall),
           markLine: {
             symbol: "none",
-            label: { formatter: "当前阈值" },
+            label: { formatter: "Current threshold" },
             data: [{ xAxis: index }],
           },
         },
-        { name: "误报率", type: "line", showSymbol: false, data: curve.map((p) => p.fpr) },
+        { name: "False positive rate", type: "line", showSymbol: false, data: curve.map((p) => p.fpr) },
       ],
     }),
     [curve, index],
@@ -57,30 +57,30 @@ export default function ThresholdPanel({ curve, thresholds }: Props) {
   return (
     <>
       <Typography.Paragraph type="secondary">
-        阈值越低，抓到的欺诈越多，但被冤枉的正常客户也越多。当前高风险线 {num(thresholds.high)}
-        （在 0–5 月验证预测上误报率 {pct(thresholds.high_fpr, 0)}），中风险线 {num(thresholds.medium)}
-        （误报率 {pct(thresholds.medium_fpr, 0)}）。
+        A lower threshold catches more fraud but wrongly blocks more genuine customers. High-risk line: {num(thresholds.high)}{" "}
+        (false positive rate {pct(thresholds.high_fpr, 0)} on the validation months 2-5). Medium-risk line: {num(thresholds.medium)}{" "}
+        (false positive rate {pct(thresholds.medium_fpr, 0)}).
       </Typography.Paragraph>
       <Slider
         min={0}
         max={curve.length - 1}
         value={index}
         onChange={setIndex}
-        tooltip={{ formatter: (i) => (i === undefined ? "" : `阈值 ${num(curve[i].threshold)}`) }}
-        marks={{ [mediumIndex]: "中", [highIndex]: "高" }}
+        tooltip={{ formatter: (i) => (i === undefined ? "" : `Threshold ${num(curve[i].threshold)}`) }}
+        marks={{ [mediumIndex]: "Medium", [highIndex]: "High" }}
       />
       <Row gutter={16} style={{ marginBottom: 16 }}>
         <Col span={6}>
-          <Statistic title="阈值" value={num(point.threshold)} />
+          <Statistic title="Threshold" value={num(point.threshold)} />
         </Col>
         <Col span={6}>
-          <Statistic title="召回率（抓到的欺诈）" value={pct(point.recall)} />
+          <Statistic title="Recall (fraud caught)" value={pct(point.recall)} />
         </Col>
         <Col span={6}>
-          <Statistic title="误报率（被冤枉的正常客户）" value={pct(point.fpr, 2)} />
+          <Statistic title="FPR (genuine customers blocked)" value={pct(point.fpr, 2)} />
         </Col>
         <Col span={6}>
-          <Statistic title="被拦下的申请占比" value={pct(point.flagged_share, 2)} />
+          <Statistic title="Applications flagged" value={pct(point.flagged_share, 2)} />
         </Col>
       </Row>
       <EChart option={option} height={300} />

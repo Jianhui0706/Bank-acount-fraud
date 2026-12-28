@@ -1,4 +1,4 @@
-"""从星型模型取数。模型、看板和以后的 AI 对话框都从这里读，用同一个口径。"""
+"""Read from the star schema. The model, the dashboard and the future AI chat all read here."""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from fraud_detection.database.connection import connect
 def read_sql(
     sql: str, params: Sequence | None = None, database_url: str | None = None
 ) -> pd.DataFrame:
-    """运行一条查询，返回 DataFrame。在只读事务里运行，写不了数据。"""
+    """Run one query and return a DataFrame. It runs in a read-only transaction."""
     with closing(connect(database_url)) as conn, conn.cursor() as cur:
         cur.execute("START TRANSACTION READ ONLY")
         cur.execute(sql, params)
@@ -29,13 +29,13 @@ def read_sql(
 
 
 def load_applications(split: str | None = None, database_url: str | None = None) -> pd.DataFrame:
-    """读出申请，列名和 Base.csv 一样（30 个特征 + fraud_bool + month），按原始顺序排好。
+    """Read applications with the column names of Base.csv, in the original row order.
 
-    split   'train'（0–5 月）、'test'（6–7 月），不传就是全部
-    和 Base.csv 的区别：缺失的地方是 NaN，不是负数；velocity_6h 已经截断到 0。
+    split   'train' (months 0-5), 'test' (months 6-7), or nothing for all rows
+    Unlike Base.csv, missing values are NaN instead of negative, and velocity_6h is capped at 0.
     """
     numeric = [f for f in RAW_FEATURES if f not in CATEGORICAL_FEATURES]
-    # 类别只取 id，在这边换回文字，比 100 万行都传文字快
+    # Fetch category ids and map them to text here: faster than sending text for 1,000,000 rows
     columns = [TARGET, "month_id", *numeric, *[f"{c}_id" for c in CATEGORICAL_FEATURES]]
     df = read_sql(
         f"SELECT {', '.join('f.' + c for c in columns)} "
@@ -47,7 +47,7 @@ def load_applications(split: str | None = None, database_url: str | None = None)
     )
     if df.empty:
         raise RuntimeError(
-            "fact_application 是空的，请先运行 python -m fraud_detection.database.load"
+            "fact_application is empty, run python -m fraud_detection.database.load first"
         )
     df[numeric] = df[numeric].apply(pd.to_numeric)
     for col in CATEGORICAL_FEATURES:

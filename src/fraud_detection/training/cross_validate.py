@@ -1,19 +1,19 @@
-"""用 4 折 walk-forward 给一个模型打分（3.1.5、3.3.4，工单 11–13）。
+"""Score a model with 4-fold walk-forward validation.
 
-每一折：预处理 + 模型只在训练月份上 fit，在验证月份上算 Recall@5%FPR 和 PR-AUC；
-4 折取平均作为这组超参数的得分。三种模型用同一套划分、同一个打分方法。
+Each fold fits preprocessing and model on its training months and scores the validation month.
+The mean of the 4 folds is the score. All models use the same folds and the same metrics.
 
-命令行（在项目根目录）：
-    # 工单 11–13：三个模型用默认超参数的 4 折基线
+Command line (in the project root):
+    # 4-fold baseline of the three models with default hyperparameters
     python -m fraud_detection.training.cross_validate --model all
 
-    # 工单 11：逻辑回归 加 / 不加 PCA 的对比（主成分个数看 02 notebook 的碎石图再定）
+    # Logistic regression with and without PCA components
     python -m fraud_detection.training.cross_validate --model logistic_regression --pca 5
 
-    # 工单 09：新特征有没有提升（不加新特征 / 全部加上 / 全部加上但去掉某一个）
+    # Do the new features help? (none / all / all but one)
     python -m fraud_detection.training.cross_validate --model xgboost --feature-ablation
 
-    # 想先快速试跑，可以每个月只取一部分数据（正式结果不要加）
+    # Quick trial on part of each month (never for final results)
     python -m fraud_detection.training.cross_validate --model all --sample-frac 0.1
 """
 
@@ -41,7 +41,7 @@ class CVResult:
     model: str
     params: Params
     folds: list[dict] = field(default_factory=list)
-    # 每条验证月份申请的预测分数（2–5 月），定阈值时要用（3.4.2）
+    # Predicted score of every validation application (months 2-5), used to set the thresholds
     oof_scores: pd.Series | None = None
 
     @property
@@ -54,7 +54,7 @@ class CVResult:
 
     def fold_table(self) -> pd.DataFrame:
         table = pd.DataFrame(self.folds)
-        mean = {"fold": "平均", "recall_at_5fpr": self.mean_recall, "pr_auc": self.mean_pr_auc}
+        mean = {"fold": "mean", "recall_at_5fpr": self.mean_recall, "pr_auc": self.mean_pr_auc}
         return pd.concat([table, pd.DataFrame([mean])], ignore_index=True)
 
 
@@ -69,9 +69,9 @@ def cross_validate_model(
     cv: WalkForwardSplit | None = None,
     verbose: bool = False,
 ) -> CVResult:
-    """X、y、month 只能是 0–5 月的数据，6–7 月测试集不要传进来。"""
+    """X, y and month must only contain months 0-5; never pass the test months 6-7."""
     if month.max() >= 6:
-        raise ValueError("交叉验证只用 0–5 月，6–7 月是最终测试集")
+        raise ValueError("Cross-validation uses months 0-5 only; months 6-7 are the final test")
     cv = cv or WalkForwardSplit()
     result = CVResult(model=spec.name, params={**spec.default_params, **(params or {})})
     oof = pd.Series(np.nan, index=X.index, dtype="float64")
@@ -89,7 +89,7 @@ def cross_validate_model(
         result.folds.append(
             {
                 "fold": fold_no,
-                "train_months": f"0–{int(month.iloc[train_idx].max())}",
+                "train_months": f"0-{int(month.iloc[train_idx].max())}",
                 "valid_month": int(month.iloc[valid_idx].iloc[0]),
                 "n_train": len(train_idx),
                 "n_valid": len(valid_idx),
@@ -100,16 +100,16 @@ def cross_validate_model(
         )
         if verbose:
             print(
-                f"  第{fold_no}折 验证 {result.folds[-1]['valid_month']} 月："
-                f"Recall@5%FPR {report['recall_at_5fpr']:.4f}，PR-AUC {report['pr_auc']:.4f}"
-                f"（训练 {fit_seconds:.0f} 秒）"
+                f"  Fold {fold_no}, validate month {result.folds[-1]['valid_month']}: "
+                f"Recall@5%FPR {report['recall_at_5fpr']:.4f}, PR-AUC {report['pr_auc']:.4f} "
+                f"(fit {fit_seconds:.0f} s)"
             )
 
     result.oof_scores = oof.dropna()
     return result
 
 
-# ---------------- 命令行 ----------------
+# ---------------- Command line ----------------
 
 
 def _run(spec, data, label, experiment, verbose=True, **kwargs) -> CVResult:
@@ -125,54 +125,58 @@ def _run(spec, data, label, experiment, verbose=True, **kwargs) -> CVResult:
         }
         if experiment:
             log_cv_result(result, extra)
-    print(f"  4 折平均：Recall@5%FPR {result.mean_recall:.4f}，PR-AUC {result.mean_pr_auc:.4f}")
+    print(f"  4-fold mean: Recall@5%FPR {result.mean_recall:.4f}, PR-AUC {result.mean_pr_auc:.4f}")
     return result
 
 
 def _summary(rows: list[tuple[str, CVResult]]) -> None:
     table = pd.DataFrame(
         [
-            {"设置": label, "Recall@5%FPR": r.mean_recall, "PR-AUC": r.mean_pr_auc}
+            {"Setting": label, "Recall@5%FPR": r.mean_recall, "PR-AUC": r.mean_pr_auc}
             for label, r in rows
         ]
     )
-    print("\n汇总（4 折平均）：")
+    print("\nSummary (4-fold mean):")
     print(table.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="4 折 walk-forward 交叉验证")
+    parser = argparse.ArgumentParser(description="4-fold walk-forward cross-validation")
     parser.add_argument("--model", default="all", choices=["all", *MODELS])
-    parser.add_argument("--pca", type=int, default=None, help="逻辑回归加几个主成分做对比")
-    parser.add_argument("--feature-ablation", action="store_true", help="新特征加 / 不加的对比")
-    parser.add_argument("--sample-frac", type=float, default=None, help="每个月只取一部分数据试跑")
-    parser.add_argument("--no-mlflow", action="store_true", help="不记录到 MLflow")
+    parser.add_argument("--pca", type=int, default=None, help="PCA components to add and compare")
+    parser.add_argument("--feature-ablation", action="store_true", help="compare the new features")
+    parser.add_argument("--sample-frac", type=float, default=None, help="use part of each month")
+    parser.add_argument("--no-mlflow", action="store_true", help="do not log to MLflow")
     args = parser.parse_args()
 
     experiment = None if args.no_mlflow else "cross_validation"
     data = load_train_test(sample_frac=args.sample_frac)
-    print(f"0–5 月：{len(data.X_train):,} 条，欺诈 {int(data.y_train.sum()):,} 条")
+    print(f"Months 0-5: {len(data.X_train):,} rows, {int(data.y_train.sum()):,} fraud")
     specs = list(MODELS.values()) if args.model == "all" else [get_model(args.model)]
 
     rows: list[tuple[str, CVResult]] = []
     for spec in specs:
         if args.feature_ablation:
-            settings = [("不加新特征", ()), ("全部新特征", NEW_FEATURES)]
+            settings = [("no new features", ()), ("all new features", NEW_FEATURES)]
             settings += [
-                (f"去掉 {f}", tuple(x for x in NEW_FEATURES if x != f)) for f in NEW_FEATURES
+                (f"without {f}", tuple(x for x in NEW_FEATURES if x != f)) for f in NEW_FEATURES
             ]
             for label, features in settings:
                 r = _run(spec, data, label, experiment, new_features=features)
                 rows.append((f"{spec.display_name} · {label}", r))
         elif args.pca:
             if spec.family != "linear":
-                print(f"\n{spec.display_name}：PCA 只给逻辑回归做对比，跳过")
+                print(
+                    f"\n{spec.display_name}: PCA is only tested with logistic regression, skipped"
+                )
                 continue
-            for label, n in [("不加 PCA", None), (f"加 {args.pca} 个主成分", args.pca)]:
+            for label, n in [("no PCA", None), (f"{args.pca} PCA components", args.pca)]:
                 r = _run(spec, data, label, experiment, pca_components=n)
                 rows.append((f"{spec.display_name} · {label}", r))
         else:
-            rows.append((spec.display_name, _run(spec, data, "默认超参数", experiment)))
+            rows.append(
+                (spec.display_name, _run(spec, data, "default hyperparameters", experiment))
+            )
     _summary(rows)
 
 

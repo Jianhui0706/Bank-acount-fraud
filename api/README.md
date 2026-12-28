@@ -1,57 +1,57 @@
-# api/ 后端（FastAPI + MySQL）
+# api/ backend (FastAPI + MySQL)
 
-启动时加载一次 `models/` 里训练好的模型，之后每个请求只做预测（计划书 2.1 第 2 步）。
+The trained model in `models/` is loaded once at startup; requests only predict.
 
 ```
 api/
 ├── Dockerfile
 ├── app/
-│   ├── main.py          创建应用，启动时加载模型、建表
-│   ├── settings.py      DATABASE_URL、模型目录、允许跨域的前端地址（环境变量）
-│   ├── schemas.py       Pydantic 输入输出校验（30 个特征 + channel）
-│   ├── dependencies.py  把模型和数据库对象交给各个接口
-│   ├── routers/         每个接口一个文件
+│   ├── main.py          creates the app; loads the model and creates tables at startup
+│   ├── settings.py      DATABASE_URL, model folder, allowed frontend addresses (environment variables)
+│   ├── schemas.py       Pydantic validation of input and output (30 features + channel)
+│   ├── dependencies.py  hands the model and database objects to the endpoints
+│   ├── routers/         one file per endpoint
 │   │   ├── health.py        GET  /health
 │   │   ├── predict.py       POST /predict
 │   │   ├── model_info.py    GET  /model/info
 │   │   ├── predictions.py   GET  /predictions
 │   │   └── sample.py        GET  /sample
 │   └── db/
-│       └── repository.py    INSERT / SELECT（手写 SQL；建表语句在 src/fraud_detection/database/sql/）
-└── tests/               pytest：接口、输入校验、数据库读写
+│       └── repository.py    INSERT / SELECT in plain SQL (tables: src/fraud_detection/database/sql/)
+└── tests/               pytest: endpoints, input validation, database reads and writes
 ```
 
-## 运行
+## Run
 
 ```bash
-# 方式一：docker compose（项目根目录），同时起后端和 MySQL
+# Option 1: docker compose (project root), starts the backend and MySQL
 docker compose up --build
-# 接口文档 http://localhost:8000/docs
+# API documentation http://localhost:8000/docs
 
-# 方式二：本机直接跑后端（需要一个 MySQL，例如只起 compose 里的 db）
+# Option 2: run the backend directly (needs a MySQL, e.g. only the db service of compose)
 docker compose up -d db
 uvicorn app.main:app --app-dir api --reload
 ```
 
-## 接口
+## Endpoints
 
-| 接口 | 方法 | 说明 |
+| Endpoint | Method | Description |
 | --- | --- | --- |
-| `/health` | GET | 模型是否加载、数据库是否连得上 |
-| `/predict` | POST | `{"channel": "柜台" 或 "线上", "features": {30 个特征}}` → 风险概率、风险等级、开卡建议、前 5 个原因；结果写入 predictions 表 |
-| `/model/info` | GET | 训练时保存的 model_info.json（三模型指标、阈值、阈值曲线、SHAP 重要性、年龄组误报率） |
-| `/predictions` | GET | 最近的评估记录；参数 `limit`（默认 20）、`risk_level`（低 / 中 / 高）、`date_from`、`date_to` |
-| `/sample` | GET | 6–7 月测试数据里的一条申请（「载入示例顾客」按钮） |
+| `/health` | GET | is the model loaded, is the database reachable |
+| `/predict` | POST | `{"channel": "Branch" or "Online", "features": {30 features}}` -> risk score, risk level, recommendation, top 5 reasons; the result is stored in the predictions table |
+| `/model/info` | GET | model_info.json from training (metrics of the three models, thresholds, threshold curve, SHAP importance, fairness) |
+| `/predictions` | GET | recent assessments; parameters `limit` (default 20), `risk_level` (Low / Medium / High), `date_from`, `date_to` |
+| `/sample` | GET | one application from the test months 6-7 ("Load sample customer" button) |
 
-柜员可以留空的四项（`intended_balcon_amount`、`current_address_months_count`、`prev_address_months_count`、`bank_months_count`）传 `null`，按缺失处理。
+The four items a teller may leave blank (`intended_balcon_amount`, `current_address_months_count`, `prev_address_months_count`, `bank_months_count`) are sent as `null` and treated as missing.
 
-## 测试
+## Tests
 
 ```bash
-pytest api/tests                                   # 接口测试，数据库用内存版代替
+pytest api/tests                                   # endpoint tests with an in-memory database
 docker compose up -d db
 docker compose exec db mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS fraud_test; GRANT ALL ON fraud_test.* TO 'fraud'@'%'"
-TEST_DATABASE_URL=mysql://fraud:fraud@127.0.0.1:3306/fraud_test pytest api/tests tests/database   # 加上真实 MySQL 的 SQL 读写测试
+TEST_DATABASE_URL=mysql://fraud:fraud@127.0.0.1:3306/fraud_test pytest api/tests tests/database   # plus real MySQL reads and writes
 ```
 
-这些测试会清空库里的表，`TEST_DATABASE_URL` 不要指向有用数据的库。
+These tests empty the tables: never point `TEST_DATABASE_URL` to a database with useful data.

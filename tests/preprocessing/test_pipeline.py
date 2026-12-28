@@ -9,16 +9,16 @@ from fraud_detection.preprocessing.pipeline import build_preprocessor, feature_g
 def test_linear_pipeline_has_no_nan_and_one_hot_categories(fake_xy):
     X, _, _ = fake_xy
     out = build_preprocessor("linear").fit_transform(X)
-    assert not out.isna().any().any()  # 逻辑回归算不了 NaN，中位数占位后不能再有
-    assert "housing_status_BA" in out.columns  # 独热编码
+    assert not out.isna().any().any()  # logistic regression cannot handle NaN
+    assert "housing_status_BA" in out.columns  # one-hot encoding
     assert "housing_status" not in out.columns
 
 
 def test_tree_pipeline_keeps_nan_and_ordinal_encodes(fake_xy):
     X, _, _ = fake_xy
     out = build_preprocessor("tree").fit_transform(X)
-    assert out["prev_address_months_count"].isna().any()  # NaN 原样留给树模型
-    assert out["housing_status"].between(0, 6).all()  # 序号编码，一列
+    assert out["prev_address_months_count"].isna().any()  # NaN stays for tree models
+    assert out["housing_status"].between(0, 6).all()  # ordinal encoding, one column
     assert "housing_status_BA" not in out.columns
 
 
@@ -29,7 +29,7 @@ def test_missing_indicators_kept_for_every_model(fake_xy, family):
     for col in NEGATIVE_AS_MISSING:
         indicator = f"{col}_is_missing"
         assert indicator in out.columns
-        # 「是否缺失」特征不标准化，保持 0 / 1，和原始数据里的负数一一对应
+        # "Is missing" features stay 0 / 1 and match the negatives in the raw data
         assert out[indicator].tolist() == (X[col] < 0).astype(int).tolist()
 
 
@@ -52,7 +52,7 @@ def test_velocity_6h_clipped_in_tree_pipeline(fake_xy):
 
 
 def test_median_comes_from_training_data_only(fake_xy):
-    # 只用训练月份 fit：中位数是训练部分的，不受验证部分影响
+    # Fitted on training months only: the median ignores the validation part
     X, _, month = fake_xy
     train, valid = X[month <= 1], X[month == 2]
     pipe = build_preprocessor("linear").fit(train)
@@ -61,7 +61,7 @@ def test_median_comes_from_training_data_only(fake_xy):
     col = "prev_address_months_count"
     expected = train[col].where(train[col] >= 0).median()
     assert imputer.statistics_[numeric_cols.index(col)] == pytest.approx(expected)
-    pipe.transform(valid)  # 验证月份只 transform
+    pipe.transform(valid)  # validation months are only transformed
 
 
 def test_unknown_category_does_not_break_prediction(fake_xy):

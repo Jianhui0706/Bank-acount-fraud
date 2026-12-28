@@ -1,4 +1,4 @@
-"""后端：FastAPI + MySQL（计划书 2.3、2.4）。
+"""Backend: FastAPI + MySQL.
 
-启动时加载一次 models/ 里训练好的模型，之后每个请求只做预测，不重新训练。
+The trained model in models/ is loaded once at startup; requests only predict, never train.
 """

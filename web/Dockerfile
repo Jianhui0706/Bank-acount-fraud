@@ -1,4 +1,4 @@
-# 前端镜像（工单 27）：先用 Node 打包，再用 nginx 提供页面并把 /api 转给后端
+# Frontend image: build with Node, then nginx serves the pages and forwards /api to the backend
 FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

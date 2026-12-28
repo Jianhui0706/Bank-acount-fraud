@@ -1,16 +1,16 @@
-"""3.1.3 新特征：从欺诈和正常客户的对比里找到的线索。
+"""New features, based on differences between fraud and genuine customers.
 
-    新特征               计算方式                                              线索
-    velocity_ratio       velocity_6h ÷ velocity_24h                           欺诈申请常常在短时间内集中出现
-    limit_income_ratio   proposed_credit_limit ÷ income                       申请额度和收入不匹配
-    addr_total_months    前一地址 + 当前地址居住月数；                          居住时间短的客户风险可能更高
-                         缺失的一项按 0 算，两项都缺失才记为缺失
-    phone_valid_count    phone_home_valid + phone_mobile_valid                留的电话都无效，可能是假信息
-    email_risk           email_is_free × (1 − name_email_similarity)          免费邮箱且邮箱名和姓名对不上
-    dob_email_bin        date_of_birth_distinct_emails_4w 分箱                同一生日关联很多邮箱，可能是盗用身份
+    New feature          Calculation                                           Idea
+    velocity_ratio       velocity_6h / velocity_24h                            fraud often comes in bursts
+    limit_income_ratio   proposed_credit_limit / income                        limit does not fit the income
+    addr_total_months    months at previous + current address;                 short stays may be riskier
+                         one missing value counts as 0, both missing = missing
+    phone_valid_count    phone_home_valid + phone_mobile_valid                 no valid phone, maybe fake details
+    email_risk           email_is_free x (1 - name_email_similarity)           free email that does not match the name
+    dob_email_bin        date_of_birth_distinct_emails_4w in bins              emails sharing a birth date
 
-6 个「是否缺失」特征不在这里，它们在 missing.py 里已经做好了。
-这些都是「待验证」的线索：交叉验证里没有提升的，就从 features 参数里去掉（#09）。
+The 6 "is missing" features are not here; missing.py already creates them.
+These are ideas to be tested: use the features parameter to leave out any that do not help.
 """
 
 from __future__ import annotations
@@ -33,17 +33,17 @@ NEW_FEATURES: tuple[str, ...] = (
     "dob_email_bin",
 )
 
-# 中文说明，用于页面上的风险原因和 SHAP 图
-NEW_FEATURE_LABELS_ZH: dict[str, str] = {
-    "velocity_ratio": "6 小时 / 24 小时申请量之比",
-    "limit_income_ratio": "申请额度 / 收入",
-    "addr_total_months": "前后两个地址共居住月数",
-    "phone_valid_count": "有效电话个数",
-    "email_risk": "免费邮箱且邮箱名和姓名对不上的程度",
-    "dob_email_bin": "同一生日关联邮箱数（分箱）",
+# Readable labels, used in the risk reasons and SHAP charts
+NEW_FEATURE_LABELS: dict[str, str] = {
+    "velocity_ratio": "6-hour / 24-hour application rate",
+    "limit_income_ratio": "Credit limit / income",
+    "addr_total_months": "Total months at both addresses",
+    "phone_valid_count": "Number of valid phones",
+    "email_risk": "Free email not matching name",
+    "dob_email_bin": "Emails with same birth date (binned)",
 }
 
-# 每个新特征要用到的原始特征
+# Raw features needed by each new feature
 _INPUTS: dict[str, tuple[str, ...]] = {
     "velocity_ratio": ("velocity_6h", "velocity_24h"),
     "limit_income_ratio": ("proposed_credit_limit", "income"),
@@ -55,23 +55,23 @@ _INPUTS: dict[str, tuple[str, ...]] = {
 
 
 def _safe_divide(numerator: pd.Series, denominator: pd.Series) -> pd.Series:
-    """分母为 0 或缺失时结果记为 NaN，不产生无穷大。"""
+    """NaN when the denominator is 0 or missing, so no infinities appear."""
     num = numerator.astype("float64")
     den = denominator.astype("float64")
     return (num / den).where(den > 0)
 
 
 def _non_negative(s: pd.Series) -> pd.Series:
-    """负数当缺失（这样不管有没有先做缺失值拆分，结果都一样）。"""
+    """Treat negatives as missing, so the result is the same with or without the splitting step."""
     s = s.astype("float64")
     return s.where(s >= 0)
 
 
 class BusinessFeatureBuilder(TransformerMixin, BaseEstimator):
-    """在数据后面追加 features 里列出的新特征。
+    """Append the new features listed in features.
 
-    dob_email_bin 的分箱边界用训练数据的分位数来定（fit 时学，transform 时只用），
-    所以每一折都只看训练月份，不会偷看验证月份。
+    The bin edges of dob_email_bin are quantiles learned in fit and only applied in transform,
+    so each fold uses its training months only and never sees the validation month.
     """
 
     def __init__(self, features: Sequence[str] = NEW_FEATURES, dob_email_n_bins: int = 5):
@@ -81,7 +81,7 @@ class BusinessFeatureBuilder(TransformerMixin, BaseEstimator):
     def _required_inputs(self) -> list[str]:
         unknown = [f for f in self.features if f not in _INPUTS]
         if unknown:
-            raise ValueError(f"不认识的新特征：{unknown}，可选：{list(NEW_FEATURES)}")
+            raise ValueError(f"Unknown new features: {unknown}, choose from {list(NEW_FEATURES)}")
         return sorted({col for f in self.features for col in _INPUTS[f]})
 
     def fit(self, X: pd.DataFrame, y=None):
@@ -107,7 +107,7 @@ class BusinessFeatureBuilder(TransformerMixin, BaseEstimator):
         check_is_fitted(self, "feature_names_in_")
         return np.asarray([*self.feature_names_in_, *self.features], dtype=object)
 
-    # ---------- 每个新特征一个方法 ----------
+    # ---------- One method per new feature ----------
     @staticmethod
     def _velocity_ratio(X: pd.DataFrame) -> pd.Series:
         return _safe_divide(X["velocity_6h"], X["velocity_24h"])

@@ -1,4 +1,4 @@
-# 后端镜像（计划书 2.3、工单 23）。在项目根目录构建：docker compose build api
+# Backend image. Build in the project root: docker compose build api
 FROM python:3.13-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -8,12 +8,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /srv
 
-# 先装建模代码和依赖（预处理和训练时是同一份代码）
+# Modelling code and dependencies first (preprocessing is the same code as in training)
 COPY pyproject.toml README.md ./
 COPY src ./src
 RUN pip install ".[api]"
 
-# 再放后端代码。模型文件不打进镜像，由 docker compose 把本机的 models/ 挂进来
+# Then the backend. Model files are not in the image; docker compose mounts the local models/
 COPY api/app ./app
 
 EXPOSE 8000
