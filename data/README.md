@@ -15,6 +15,6 @@
 | 文件 | 说明 |
 | --- | --- |
 | `archive.zip` | 下载的压缩包（6 个 CSV，各 100 万行） |
-| `Base.csv` | 建模用的原始数据，32 列 |
+| `Base.csv` | 建模用的原始数据，32 列；清洗、整理后载入 MySQL（`python -m fraud_detection.database.load`） |
 | `base.parquet` | 同一份数据的 Parquet 版本，读得更快，代码默认读它 |
 | `variant_i.parquet` … `variant_v.parquet` | 后期优化用（`--all` 才会生成） |

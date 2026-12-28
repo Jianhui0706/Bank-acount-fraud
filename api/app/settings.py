@@ -11,12 +11,8 @@ from fraud_detection import config
 
 @dataclass(frozen=True)
 class Settings:
-    # 例：postgresql://fraud:fraud@localhost:5432/fraud
-    database_url: str = field(
-        default_factory=lambda: os.getenv(
-            "DATABASE_URL", "postgresql://fraud:fraud@localhost:5432/fraud"
-        )
-    )
+    # 例：mysql://fraud:fraud@127.0.0.1:3306/bank_fraud
+    database_url: str = field(default_factory=lambda: config.DATABASE_URL)
     model_dir: Path = field(default_factory=lambda: config.MODEL_DIR)
     # 允许哪些前端地址跨域调用（本机开发时 Vite 跑在 5173）
     cors_origins: list[str] = field(

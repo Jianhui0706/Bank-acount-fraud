@@ -1,6 +1,6 @@
 # 银行开户欺诈检测
 
-基于 Kaggle Bank Account Fraud（BAF）数据集的端到端机器学习项目：从数据观察、预处理、三种模型（逻辑回归、随机森林、XGBoost）到 FastAPI 后端、PostgreSQL 和 React 前端，全部先在本机跑通。
+基于 Kaggle Bank Account Fraud（BAF）数据集的端到端机器学习项目：从数据观察、预处理、三种模型（逻辑回归、随机森林、XGBoost）到 FastAPI 后端、MySQL 和 React 前端，全部先在本机跑通。
 
 - 任务：为每一条开户申请输出欺诈风险概率，给出风险等级（低 / 中 / 高）、开卡建议和前 5 个风险原因
 - 数据：`Base.csv`，100 万条申请，欺诈占 1.10%，8 个月（month 0–7）
@@ -12,19 +12,20 @@
 ```
 ├── pyproject.toml          依赖，一条命令装好
 ├── data/                   原始数据（不进 Git，见 data/README.md）
-├── notebooks/              EDA：01_数据观察、02_新特征与PCA
+├── notebooks/              4 个 Notebook：01 数据观察、02 数据预处理、03 模型训练、04 模型评估与看板
 ├── models/                 训练好的模型和 model_info.json（不进 Git）
 ├── reports/                训练生成的图和对比表（SHAP 重要性图、三模型对比表、Variant 结果）
 ├── src/fraud_detection/    建模代码，训练和后端预测共用同一份
 │   ├── config.py           路径、月份划分、随机种子、5% 误报率
 │   ├── data/               schema.py（30 个特征分组）、loader.py（读 Base / Variant）
+│   ├── database/           MySQL 星型模型：建表 SQL、载入、取数、写回模型指标
 │   ├── preprocessing/      missing.py、cleaning.py、features.py、pipeline.py
 │   ├── validation/         splits.py（walk-forward）、metrics.py（Recall@5%FPR、PR-AUC）
 │   ├── model/              每个模型一个文件
 │   ├── training/           交叉验证、Optuna 调参、最终训练
-│   ├── evaluation/         阈值、SHAP、公平性、Variant 测试
+│   ├── evaluation/         阈值、SHAP、公平性、Variant 测试、净收益
 │   └── inference/          加载模型，一条申请 → 风险结果
-├── api/                    后端 FastAPI + PostgreSQL
+├── api/                    后端 FastAPI + MySQL
 ├── web/                    前端 React + TypeScript + Ant Design + ECharts
 └── tests/                  单元测试，和 src 一一对应
 ```
@@ -39,9 +40,21 @@ pip install -e ".[dev]"
 # 2. 准备数据：把 Kaggle 下载的 archive.zip 放到 data/，然后
 python -m fraud_detection.data.loader
 
-# 3. 跑测试（用按真实结构造的小样本，不需要真实数据）
+# 3. 启动 MySQL，把数据清洗、整理后载入星型模型（1 张事实表 + 6 张维度表）
+docker compose up -d db
+python -m fraud_detection.database.load
+
+# 4. 跑测试（用按真实结构造的小样本，不需要真实数据）
 pytest
 ```
+
+用 MySQL Workbench 查看：主机 `127.0.0.1`，端口 `3306`，用户和密码都是 `fraud`，数据库 `bank_fraud`。
+
+## Notebook
+
+`jupyter lab` 打开 `notebooks/`，按 01 → 04 的顺序运行。01 看原始数据；02 讲清洗、整理和编码；03 从 MySQL 读 0–5 月的数据，做交叉验证和调参；04 在 6–7 月和另外 5 个数据集上评估，画图，并把指标写回 MySQL。
+
+下面「训练流程」里的命令和 Notebook 用的是同一份代码，不想开 Notebook 时可以直接用命令行跑。
 
 ## 训练流程（在真实数据上，本机运行）
 
@@ -71,7 +84,7 @@ mlflow ui --backend-store-uri sqlite:///mlflow.db
 ```bash
 docker compose up --build
 # 前端 http://localhost:8080（顾客风险评估、模型效果展示）
-# 后端接口文档 http://localhost:8000/docs，PostgreSQL 在 5432
+# 后端接口文档 http://localhost:8000/docs，MySQL 在 3306
 ```
 
 要先在本机训练好模型（`models/` 里有 `model.joblib`），后端启动时只加载、不训练。接口和测试见 [api/README.md](api/README.md)，页面见 [web/README.md](web/README.md)。

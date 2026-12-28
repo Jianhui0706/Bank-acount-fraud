@@ -22,6 +22,7 @@ import pandas as pd
 
 from fraud_detection import config
 from fraud_detection.data.loader import DATASET_FILES, load_dataset, split_features_target
+from fraud_detection.database.results import save_variant_results
 from fraud_detection.evaluation.fairness import fpr_by_age_group
 from fraud_detection.inference.predictor import FraudPredictor
 from fraud_detection.validation.metrics import rates_at_threshold, score_report
@@ -70,7 +71,8 @@ def main() -> None:
     print(table.to_string(index=False, float_format=lambda v: f"{v:.4f}"))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(args.output, index=False)
-    print(f"已保存到 {args.output}")
+    save_variant_results(FraudPredictor.load().model_version, table)
+    print(f"已保存到 {args.output}，并写进数据库的 model_metric")
 
 
 if __name__ == "__main__":

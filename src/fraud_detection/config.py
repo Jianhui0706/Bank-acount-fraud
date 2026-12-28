@@ -15,6 +15,10 @@ DATA_DIR = Path(os.getenv("FRAUD_DATA_DIR", PROJECT_ROOT / "data"))
 MODEL_DIR = Path(os.getenv("FRAUD_MODEL_DIR", PROJECT_ROOT / "models"))
 FIGURE_DIR = Path(os.getenv("FRAUD_FIGURE_DIR", PROJECT_ROOT / "reports" / "figures"))
 
+# ---------- 数据库 ----------
+# MySQL（docker compose up -d db）。默认值和 docker-compose.yml 一致
+DATABASE_URL = os.getenv("DATABASE_URL", "mysql://fraud:fraud@127.0.0.1:3306/bank_fraud")
+
 # models/ 里的文件名（train_final.py 写，inference/predictor.py 和后端读）
 MODEL_FILE = "model.joblib"  # 预处理 Pipeline + 模型
 INFO_FILE = "model_info.json"  # 版本、阈值、三模型指标、SHAP 重要性、公平性

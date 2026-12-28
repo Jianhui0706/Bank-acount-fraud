@@ -1,4 +1,4 @@
-# api/ 后端（FastAPI + PostgreSQL）
+# api/ 后端（FastAPI + MySQL）
 
 启动时加载一次 `models/` 里训练好的模型，之后每个请求只做预测（计划书 2.1 第 2 步）。
 
@@ -17,19 +17,18 @@ api/
 │   │   ├── predictions.py   GET  /predictions
 │   │   └── sample.py        GET  /sample
 │   └── db/
-│       ├── schema.sql       CREATE TABLE predictions
-│       └── repository.py    INSERT / SELECT（手写 SQL）
+│       └── repository.py    INSERT / SELECT（手写 SQL；建表语句在 src/fraud_detection/database/sql/）
 └── tests/               pytest：接口、输入校验、数据库读写
 ```
 
 ## 运行
 
 ```bash
-# 方式一：docker compose（项目根目录），同时起后端和 PostgreSQL
+# 方式一：docker compose（项目根目录），同时起后端和 MySQL
 docker compose up --build
 # 接口文档 http://localhost:8000/docs
 
-# 方式二：本机直接跑后端（需要一个 PostgreSQL，例如只起 compose 里的 db）
+# 方式二：本机直接跑后端（需要一个 MySQL，例如只起 compose 里的 db）
 docker compose up -d db
 uvicorn app.main:app --app-dir api --reload
 ```
@@ -51,7 +50,8 @@ uvicorn app.main:app --app-dir api --reload
 ```bash
 pytest api/tests                                   # 接口测试，数据库用内存版代替
 docker compose up -d db
-TEST_DATABASE_URL=postgresql://fraud:fraud@localhost:5432/fraud pytest api/tests   # 加上真实 PostgreSQL 的 SQL 读写测试
+docker compose exec db mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS fraud_test; GRANT ALL ON fraud_test.* TO 'fraud'@'%'"
+TEST_DATABASE_URL=mysql://fraud:fraud@127.0.0.1:3306/fraud_test pytest api/tests tests/database   # 加上真实 MySQL 的 SQL 读写测试
 ```
 
-`test_repository.py` 会清空 predictions 表，`TEST_DATABASE_URL` 不要指向有用数据的库。
+这些测试会清空库里的表，`TEST_DATABASE_URL` 不要指向有用数据的库。

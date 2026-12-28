@@ -1,6 +1,6 @@
 """后端测试共用：一个在假数据上训练的小模型 + 内存版的数据库。
 
-数据库读写本身另外在 test_repository.py 里连真实的 PostgreSQL 测。
+数据库读写本身另外在 test_repository.py 里连真实的 MySQL 测。
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from fraud_detection.training.train_final import _defaults_as_best_params, train
 
 
 class InMemoryStore:
-    """和 PostgresPredictionRepository 一样的方法，数据存在列表里。"""
+    """和 MySQLPredictionRepository 一样的方法，数据存在列表里。"""
 
     def __init__(self):
         self.rows: list[dict] = []

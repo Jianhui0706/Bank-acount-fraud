@@ -1,4 +1,4 @@
-"""predictions 表的读写，全部是手写 SQL（计划书 2.4）。
+"""predictions 表的读写，全部是手写 SQL（报告 2.5）。建表语句在 fraud_detection/database/sql/。
 
 INSERT   每做一次预测，写入一条记录
 SELECT   查询最近的评估记录，可按日期、风险等级筛选
@@ -6,33 +6,33 @@ SELECT   查询最近的评估记录，可按日期、风险等级筛选
 
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
-from pathlib import Path
+import json
+from contextlib import closing
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
 
-import psycopg
-from psycopg.rows import dict_row
-from psycopg.types.json import Jsonb
+import pymysql
+from pymysql.cursors import DictCursor
 
-SCHEMA_SQL = (Path(__file__).parent / "schema.sql").read_text()
+from fraud_detection.database import connect, create_tables
 
 INSERT_SQL = """
 INSERT INTO predictions
-    (channel, model_version, features, fraud_probability, risk_level, decision, top_reasons)
+    (created_at, channel, model_version, features, fraud_probability,
+     risk_level, decision, top_reasons)
 VALUES
-    (%(channel)s, %(model_version)s, %(features)s, %(fraud_probability)s,
+    (%(created_at)s, %(channel)s, %(model_version)s, %(features)s, %(fraud_probability)s,
      %(risk_level)s, %(decision)s, %(top_reasons)s)
-RETURNING id, created_at;
 """
 
 SELECT_RECENT_SQL = """
 SELECT id, created_at, channel, model_version, fraud_probability, risk_level, decision
 FROM predictions
-WHERE (%(risk_level)s::text IS NULL OR risk_level = %(risk_level)s)
-  AND (%(date_from)s::timestamptz IS NULL OR created_at >= %(date_from)s)
-  AND (%(date_to)s::timestamptz IS NULL OR created_at < %(date_to)s)
+WHERE (%(risk_level)s IS NULL OR risk_level = %(risk_level)s)
+  AND (%(date_from)s IS NULL OR created_at >= %(date_from)s)
+  AND (%(date_to)s IS NULL OR created_at < %(date_to)s)
 ORDER BY created_at DESC, id DESC
-LIMIT %(limit)s;
+LIMIT %(limit)s
 """
 
 
@@ -54,26 +54,28 @@ class PredictionStore(Protocol):
     def ping(self) -> bool: ...
 
 
-class PostgresPredictionRepository:
+class MySQLPredictionRepository:
     def __init__(self, database_url: str):
         self.database_url = database_url
 
     def _connect(self):
-        return psycopg.connect(self.database_url, row_factory=dict_row, connect_timeout=5)
+        return closing(connect(self.database_url, cursorclass=DictCursor))
 
     def init_schema(self) -> None:
-        with self._connect() as conn:
-            conn.execute(SCHEMA_SQL)
+        create_tables(self.database_url)
 
     def insert(self, record: dict[str, Any]) -> tuple[int, datetime]:
+        created_at = datetime.now(UTC)
         params = {
             **record,
-            "features": Jsonb(record["features"]),
-            "top_reasons": Jsonb(record["top_reasons"]),
+            "created_at": created_at.replace(tzinfo=None),  # DATETIME 不带时区，统一存 UTC
+            "features": json.dumps(record["features"], ensure_ascii=False),
+            "top_reasons": json.dumps(record["top_reasons"], ensure_ascii=False),
         }
-        with self._connect() as conn:
-            row = conn.execute(INSERT_SQL, params).fetchone()
-        return row["id"], row["created_at"]
+        with self._connect() as conn, conn.cursor() as cur:
+            cur.execute(INSERT_SQL, params)
+            conn.commit()
+            return cur.lastrowid, created_at
 
     def recent(
         self,
@@ -89,16 +91,18 @@ class PostgresPredictionRepository:
             # date_to 当天也算在内：查到第二天 0 点之前
             "date_to": date_to + timedelta(days=1) if date_to else None,
         }
-        with self._connect() as conn:
-            rows = conn.execute(SELECT_RECENT_SQL, params).fetchall()
+        with self._connect() as conn, conn.cursor() as cur:
+            cur.execute(SELECT_RECENT_SQL, params)
+            rows = list(cur.fetchall())
         for row in rows:
+            row["created_at"] = row["created_at"].replace(tzinfo=UTC)
             row["fraud_probability"] = float(row["fraud_probability"])
         return rows
 
     def ping(self) -> bool:
         try:
             with self._connect() as conn:
-                conn.execute("SELECT 1")
+                conn.ping(reconnect=False)
             return True
-        except psycopg.Error:
+        except pymysql.Error:
             return False

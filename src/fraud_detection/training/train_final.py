@@ -8,7 +8,8 @@
          c. 在 6–7 月测试集上只评估一次
     3. 最优模型按 4 折平均 Recall@5%FPR 选（不看测试集）
     4. 对最优模型：SHAP 全局重要性、年龄组公平性、阈值滑块曲线
-    5. 保存到 models/：model.joblib、model_info.json、sample_applications.parquet、shap_background.parquet
+    5. 三种模型的指标写进 MySQL 的 model_version、model_metric
+    6. 保存到 models/：model.joblib、model_info.json、sample_applications.parquet、shap_background.parquet
        图保存到 reports/figures/
 
 命令行（在项目根目录）：
@@ -29,6 +30,7 @@ import pandas as pd
 
 from fraud_detection import __version__, config
 from fraud_detection.data.schema import SYSTEM_FEATURES, TELLER_FEATURES, TELLER_OPTIONAL_FEATURES
+from fraud_detection.database.results import save_model_results
 from fraud_detection.evaluation.explain import ShapExplainer
 from fraud_detection.evaluation.fairness import fpr_by_age_group
 from fraud_detection.evaluation.thresholds import fit_thresholds, threshold_curve
@@ -230,7 +232,12 @@ def main() -> None:
 
     best_params = _defaults_as_best_params() if args.use_defaults else load_best_params()
     data = load_train_test(sample_frac=args.sample_frac)
-    train_and_evaluate(data, best_params, config.MODEL_DIR, config.FIGURE_DIR)
+    info = train_and_evaluate(data, best_params, config.MODEL_DIR, config.FIGURE_DIR)
+    if args.sample_frac:
+        print("试跑结果不写进数据库")
+    else:
+        save_model_results(info)
+        print("指标已写进数据库（model_version、model_metric）")
 
 
 if __name__ == "__main__":
