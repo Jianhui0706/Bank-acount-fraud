@@ -11,12 +11,12 @@ Data analysis and machine learning on the Kaggle Bank Account Fraud (BAF) datase
 
 Notebook 01 contains the main data analysis.
 
-| Notebook | Section of the project design | Content |
+| Notebook | Section | Content |
 |---|---|---|
-| `01_data_exploration.ipynb` | 3.1 Exploratory data analysis | Summary statistics, distributions, outliers, missing and negative values, fraud patterns, new features, monthly changes, comparison with the 5 Variants, cross-validation design |
-| `02_data_preprocessing.ipynb` | 3.2 Data preprocessing | Splitting missing values, new features, encoding, standardisation, star schema |
-| `03_model_training.ipynb` | 3.3 Three models | Models, comparison setup, experiments, tuning (reads months 0-5 from MySQL) |
-| `04_model_evaluation_dashboard.ipynb` | 3.4 Model evaluation | Metrics, thresholds, SHAP, fairness, 5 other datasets, net benefit; metrics written back to MySQL |
+| `01_data_exploration.ipynb` | 1 Exploratory data analysis | Summary statistics, distributions, outliers, missing and negative values, fraud patterns, new features, monthly changes, comparison with the 5 Variants, cross-validation design |
+| `02_data_preprocessing.ipynb` | 2 Data preprocessing | Splitting missing values, new features, encoding, standardisation, star schema |
+| `03_model_training.ipynb` | 3 Model training | Models, comparison setup, experiments, tuning (reads months 0-5 from MySQL) |
+| `04_model_evaluation_dashboard.ipynb` | 4 Model evaluation | Metrics, thresholds, SHAP, fairness, 5 other datasets, net benefit; metrics written back to MySQL |
 
 ## Folder structure
 
