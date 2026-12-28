@@ -1,14 +1,14 @@
-"""3.3.2 随机森林。
+"""Random forest.
 
-原理：很多棵比较深的决策树（bias 低、variance 高），每棵树只看随机抽出来的一部分数据和一部分特征，
-最后取平均，把 variance 降下来。
-为什么选它：能学到「几个条件同时出现才可疑」这种组合关系；不需要标准化，能直接读 NaN
-（scikit-learn 1.4 起），对异常值不敏感，对超参数不太挑。
+How it works: many deep trees (low bias, high variance), each seeing a random part of the rows
+and features; averaging them brings the variance down.
+Why: learns combinations such as "suspicious only when several conditions occur together",
+needs no standardisation, reads NaN directly (scikit-learn 1.4+), robust to outliers.
 
-    不平衡处理   class_weight="balanced_subsample"
-    控制时间     每棵树只用 max_samples 比例的数据（下采样），见 TRAIN_SAMPLE_FRACTION
-    要调的超参数  树的数量、最大深度、最小叶子样本数、每次分裂的特征比例
-    预处理       直接读 NaN + 序号编码（family="tree"）
+    Class imbalance   class_weight="balanced_subsample"
+    Run time          each tree only uses a max_samples share of the rows (TRAIN_SAMPLE_FRACTION)
+    Tuned             number of trees, maximum depth, minimum leaf size, feature share per split
+    Preprocessing     NaN read directly + ordinal encoding (family="tree")
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from sklearn.ensemble import RandomForestClassifier
 from fraud_detection.config import RANDOM_STATE
 from fraud_detection.model.base import ModelSpec, Params
 
-# 每棵树随机抽多少比例的训练数据。80 万条训练数据时约 16 万条一棵树，主要是为了控制时间。
+# Share of the training rows drawn for each tree: about 160,000 of 800,000, to limit run time
 TRAIN_SAMPLE_FRACTION = 0.2
 
 DEFAULT_PARAMS: Params = {
@@ -53,7 +53,7 @@ def make_estimator(params: Params) -> RandomForestClassifier:
 
 SPEC = ModelSpec(
     name="random_forest",
-    display_name="随机森林",
+    display_name="Random Forest",
     family="tree",
     default_params=DEFAULT_PARAMS,
     suggest_params=suggest_params,

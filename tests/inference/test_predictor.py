@@ -14,8 +14,8 @@ def test_predict_one(predictor):
     assert set(application) == set(RAW_FEATURES)
     result = predictor.predict_one(application)
     assert 0 <= result.fraud_probability <= 1
-    assert result.risk_level in {"低", "中", "高"}
-    assert result.decision in {"通过", "转人工复核", "暂不通过"}
+    assert result.risk_level in {"Low", "Medium", "High"}
+    assert result.decision in {"Approve", "Manual review", "Decline for now"}
     assert len(result.top_reasons) == 5
 
 

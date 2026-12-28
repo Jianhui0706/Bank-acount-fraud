@@ -1,4 +1,4 @@
-"""GET /health：健康检查。"""
+"""GET /health: health check."""
 
 from fastapi import APIRouter, Request
 

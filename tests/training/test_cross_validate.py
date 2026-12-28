@@ -10,16 +10,16 @@ def test_four_folds_and_out_of_fold_scores(fake_train_test):
         get_model("logistic_regression"), data.X_train, data.y_train, data.month_train
     )
     assert [f["valid_month"] for f in result.folds] == [2, 3, 4, 5]
-    assert [f["train_months"] for f in result.folds] == ["0–1", "0–2", "0–3", "0–4"]
-    # 验证预测只覆盖 2–5 月
+    assert [f["train_months"] for f in result.folds] == ["0-1", "0-2", "0-3", "0-4"]
+    # Validation predictions only cover months 2-5
     assert set(data.month_train.loc[result.oof_scores.index]) == {2, 3, 4, 5}
     assert 0 <= result.mean_recall <= 1
-    assert len(result.fold_table()) == 5  # 4 折 + 平均
+    assert len(result.fold_table()) == 5  # 4 folds + mean
 
 
 def test_refuses_test_months(fake_train_test):
     data = fake_train_test
-    with pytest.raises(ValueError, match="6–7"):
+    with pytest.raises(ValueError, match="6-7"):
         cross_validate_model(get_model("xgboost"), data.X_test, data.y_test, data.month_test)
 
 

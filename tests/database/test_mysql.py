@@ -1,7 +1,7 @@
-"""载入和取数，连真实的 MySQL 测。
+"""Loading and reading on a real MySQL.
 
     TEST_DATABASE_URL=mysql://fraud:fraud@127.0.0.1:3306/fraud_test pytest tests/database
-没设置 TEST_DATABASE_URL 时跳过。测试会清空里面的表，不要指向有用数据的库。
+Skipped without TEST_DATABASE_URL. The tests empty the tables: never point to useful data.
 """
 
 import json
@@ -22,7 +22,7 @@ from fraud_detection.database.results import save_model_results, save_variant_re
 from fraud_detection.preprocessing.pipeline import build_preprocessor
 
 URL = os.getenv("TEST_DATABASE_URL")
-pytestmark = pytest.mark.skipif(not URL, reason="没有设置 TEST_DATABASE_URL")
+pytestmark = pytest.mark.skipif(not URL, reason="TEST_DATABASE_URL is not set")
 
 
 @pytest.fixture(scope="module")
@@ -38,7 +38,7 @@ def loaded(fake_df):
 
 
 def test_every_column_matches_after_loading(loaded):
-    assert verify(loaded, URL)["一致"].all()
+    assert verify(loaded, URL)["match"].all()
 
 
 def test_refuses_to_overwrite_without_replace(loaded):
@@ -90,7 +90,7 @@ def test_model_and_variant_results(loaded, trained_model_dir):
         "fpr_age_<50": 0.04,
         "fpr_age_≥50": float("nan"),
     }
-    for _ in range(2):  # 重复运行不会多出一行
+    for _ in range(2):  # running twice adds no extra row
         save_variant_results(info["model_version"], pd.DataFrame([row]), URL)
     saved = read_sql("SELECT * FROM model_metric WHERE dataset <> 'Base'", database_url=URL)
     assert len(saved) == 1 and pd.isna(saved.loc[0, "fpr_age_50_plus"])

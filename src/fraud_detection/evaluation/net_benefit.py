@@ -1,11 +1,11 @@
-"""净收益（报告 1.5）：
+"""Net benefit (report section 1.5):
 
-    净收益 = 拦住的欺诈数 × 单笔欺诈损失 − 误拦的好客户数 × 单个误拦损失 − 转人工的申请数 × 单笔审核成本
+    fraud stopped x loss per fraud case - genuine customers blocked x loss per wrongly blocked customer - manual reviews x cost per review
 
-三个数量由模型在测试数据上给出，三个金额由公司自己填。数量按三档建议来数：
-    拦住的欺诈      判为高风险（暂不通过）的欺诈。中风险里的欺诈要靠审核员发现，保守起见不算
-    误拦的好客户    判为高风险的正常客户
-    转人工的申请    中风险 + 高风险（高风险也要转人工确认，见报告 1.3）
+The model gives the three counts on the test data; the company fills in the three amounts.
+    Fraud stopped      fraud marked high risk. Fraud in the medium tier depends on the reviewer: not counted
+    Genuine blocked    genuine customers marked high risk
+    Manual reviews     medium + high risk (high risk also goes to manual confirmation)
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""清洗、整理（不需要数据库）。"""
+"""Preprocessing and curation (no database needed)."""
 
 import pytest
 
@@ -9,11 +9,11 @@ from fraud_detection.database.load import check_landing, to_fact_table
 
 def test_landing_check(fake_df):
     check_landing(fake_df, expected_rows=len(fake_df))
-    with pytest.raises(ValueError, match="行数"):
+    with pytest.raises(ValueError, match="rows"):
         check_landing(fake_df)
-    with pytest.raises(ValueError, match="列名"):
+    with pytest.raises(ValueError, match="column names"):
         check_landing(fake_df.drop(columns="income"), expected_rows=None)
-    with pytest.raises(ValueError, match="没见过"):
+    with pytest.raises(ValueError, match="unknown values"):
         check_landing(fake_df.assign(source="PHONE"), expected_rows=None)
 
 
@@ -21,14 +21,14 @@ def test_fact_table_cleaning(fake_df):
     fact = to_fact_table(fake_df)
     assert len(fact) == len(fake_df)
     assert fact["application_id"].tolist() == list(range(1, len(fake_df) + 1))
-    # 负数缺失 → 空，并记下「是否缺失」
+    # Negative placeholder -> empty, with the "is missing" flag set
     was_missing = fake_df["intended_balcon_amount"] < 0
     assert (fact["intended_balcon_amount"].isna() == was_missing).all()
     assert (fact["intended_balcon_amount_is_missing"] == was_missing).all()
-    # 信用分的负值保留，velocity_6h 截断到 0
+    # Negative credit risk scores are kept, velocity_6h is capped at 0
     assert fact["credit_risk_score"].equals(fake_df["credit_risk_score"])
     assert fact["velocity_6h"].min() == 0
-    assert "dob_email_bin" not in fact  # 要从训练数据里学分箱，留在建模时做
+    assert "dob_email_bin" not in fact  # its bins are learned from training data
 
 
 def test_fact_columns_match_star_schema(fake_df):

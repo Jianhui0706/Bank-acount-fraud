@@ -1,7 +1,7 @@
-"""3.4 模型评估：
+"""Model evaluation:
 
-thresholds.py   低 / 中 / 高风险阈值、阈值滑块曲线（工单 15）
-explain.py      SHAP 全局重要性和每笔预测的前 5 个原因（工单 16）
-fairness.py     <50 和 ≥50 两个年龄组的误报率（工单 17）
-variants.py     第五部分：在 Variant I–V 的 6–7 月上测试（工单 29）
+thresholds.py   low / medium / high risk thresholds and the threshold curve
+explain.py      SHAP global importance and the top 5 reasons of each prediction
+fairness.py     false positive rates of the <50 and >=50 age groups
+variants.py     test on months 6-7 of Variant I-V
 """

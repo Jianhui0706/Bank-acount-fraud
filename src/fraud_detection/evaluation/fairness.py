@@ -1,9 +1,9 @@
-"""3.4.3 年龄组公平性检查（工单 17）。
+"""Fairness check by age group.
 
-把顾客按 customer_age 分成 <50 岁和 ≥50 岁两组，比较两组在同一个阈值下的误报率
-（正常客户被判为高风险的比例）及其比值。这个分组只在评估时用，不作为特征放进模型。
+Splits customers into <50 and >=50 by customer_age and compares their false positive rates
+(share of genuine customers marked high risk) at the same threshold. Never used as a feature.
 
-比值 = 较低的误报率 ÷ 较高的误报率，越接近 1 越公平（BAF 论文的 predictive equality 写法）。
+Ratio = lower rate / higher rate; closer to 1 is fairer ("predictive equality" in the BAF paper).
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ def age_group(customer_age, cutoff: int = AGE_GROUP_CUTOFF) -> pd.Series:
 
 
 def fpr_by_age_group(y_true, scores, customer_age, threshold: float) -> dict:
-    """返回每组的条数、正常客户数、被误报的正常客户数、误报率，以及两组误报率的比值。"""
+    """Rows, genuine customers, false positives and false positive rate per group, plus the ratio."""
     y = np.asarray(y_true).astype(bool)
     flagged = np.asarray(scores) >= threshold
     groups = age_group(np.asarray(customer_age)).to_numpy()
@@ -50,5 +50,5 @@ def fpr_by_age_group(y_true, scores, customer_age, threshold: float) -> dict:
         "threshold": float(threshold),
         "groups": rows,
         "fpr_ratio": ratio,
-        "ratio_definition": "较低的误报率 ÷ 较高的误报率，越接近 1 越公平",
+        "ratio_definition": "lower false positive rate / higher false positive rate, closer to 1 is fairer",
     }

@@ -1,1 +1,1 @@
-"""每个接口一个文件。"""
+"""One file per endpoint."""

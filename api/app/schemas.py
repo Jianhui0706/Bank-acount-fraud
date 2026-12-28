@@ -1,7 +1,7 @@
-"""接口的输入输出格式，用 Pydantic 校验（计划书 2.3、工单 19）。
+"""Input and output formats of the API, validated with Pydantic.
 
-一条申请 = 30 个特征。柜员填 10 项（其中 4 项可以留空），系统带入 20 项（2.2）。
-6 个会缺失的特征可以传 null，也可以照原始数据的写法传负数。
+One application = 30 features: 10 from the teller (4 may be blank), 20 from the bank's systems.
+The 6 features that can be missing accept null, or a negative number as in the raw data.
 """
 
 from __future__ import annotations
@@ -13,9 +13,9 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from fraud_detection.data.schema import CATEGORY_VALUES
 
-Channel = Literal["柜台", "线上"]
-RiskLevel = Literal["低", "中", "高"]
-Decision = Literal["通过", "转人工复核", "暂不通过"]
+Channel = Literal["Branch", "Online"]
+RiskLevel = Literal["Low", "Medium", "High"]
+Decision = Literal["Approve", "Manual review", "Decline for now"]
 ZeroOne = Literal[0, 1]
 
 PaymentType = Literal[tuple(CATEGORY_VALUES["payment_type"])]
@@ -26,27 +26,27 @@ DeviceOs = Literal[tuple(CATEGORY_VALUES["device_os"])]
 
 
 class ApplicationFeatures(BaseModel):
-    """一条开户申请的 30 个特征。"""
+    """The 30 features of one account opening application."""
 
     model_config = ConfigDict(extra="forbid")
 
-    # ---------- 柜员填写的 10 项 ----------
-    income: float = Field(gt=0, le=1, description="收入（分位数，0.1–0.9）")
-    customer_age: int = Field(ge=10, le=90, description="年龄（按 10 岁分组）")
+    # ---------- 10 items filled in by the teller ----------
+    income: float = Field(gt=0, le=1, description="Income (quantile, 0.1-0.9)")
+    customer_age: int = Field(ge=10, le=90, description="Age (10-year groups)")
     employment_status: EmploymentStatus
     housing_status: HousingStatus
-    proposed_credit_limit: float = Field(ge=0, description="申请的信用额度")
+    proposed_credit_limit: float = Field(ge=0, description="Proposed credit limit")
     payment_type: PaymentType
-    # 下面四项顾客答不上来可以留空（null），系统按缺失处理
+    # These four may be left blank (null) and are then treated as missing
     intended_balcon_amount: float | None = Field(
-        default=None, description="计划存入金额（负数或 null = 缺失）"
+        default=None, description="Intended transfer amount (negative or null = missing)"
     )
     current_address_months_count: float | None = Field(default=None, ge=-1)
     prev_address_months_count: float | None = Field(default=None, ge=-1)
     bank_months_count: float | None = Field(default=None, ge=-1)
 
-    # ---------- 系统带入的 20 项 ----------
-    credit_risk_score: float = Field(description="内部信用分，可以为负")
+    # ---------- 20 items filled in by the bank's systems ----------
+    credit_risk_score: float = Field(description="Internal credit risk score, may be negative")
     has_other_cards: ZeroOne
     bank_branch_count_8w: float = Field(ge=0)
     zip_count_4w: float = Field(ge=0)
@@ -55,21 +55,21 @@ class ApplicationFeatures(BaseModel):
     name_email_similarity: float = Field(ge=0, le=1)
     email_is_free: ZeroOne
     date_of_birth_distinct_emails_4w: float = Field(ge=0)
-    velocity_6h: float = Field(description="负数会被截断到 0")
+    velocity_6h: float = Field(description="Negative values are capped at 0")
     velocity_24h: float = Field(ge=0)
     velocity_4w: float = Field(ge=0)
     days_since_request: float = Field(ge=0)
     device_os: DeviceOs
-    session_length_in_minutes: float | None = Field(ge=-1, description="-1 或 null = 缺失")
+    session_length_in_minutes: float | None = Field(ge=-1, description="-1 or null = missing")
     keep_alive_session: ZeroOne
-    device_distinct_emails_8w: float | None = Field(ge=-1, description="-1 或 null = 缺失")
+    device_distinct_emails_8w: float | None = Field(ge=-1, description="-1 or null = missing")
     device_fraud_count: float = Field(default=0, ge=0)
     source: Source
     foreign_request: ZeroOne
 
 
 class PredictRequest(BaseModel):
-    """POST /predict 的输入。柜台页面和线上开卡系统共用（用户故事 1、4）。"""
+    """Input of POST /predict, shared by the branch page and the online account-opening system."""
 
     model_config = ConfigDict(extra="forbid")
 
@@ -82,7 +82,7 @@ class Reason(BaseModel):
     label: str
     value: Any = None
     shap: float
-    direction: Literal["升高风险", "降低风险"]
+    direction: Literal["Raises risk", "Lowers risk"]
 
 
 class PredictResponse(BaseModel):
@@ -97,7 +97,7 @@ class PredictResponse(BaseModel):
 
 
 class PredictionRecord(BaseModel):
-    """GET /predictions 返回的一条评估记录。"""
+    """One assessment record returned by GET /predictions."""
 
     id: int
     created_at: datetime
@@ -109,7 +109,7 @@ class PredictionRecord(BaseModel):
 
 
 class SampleResponse(BaseModel):
-    """GET /sample：6–7 月测试数据里的一条申请。"""
+    """GET /sample: one application from the test months 6-7."""
 
     features: ApplicationFeatures
 

@@ -1,11 +1,11 @@
-"""数据接入、清洗、整理，然后载入 MySQL 星型模型（报告 2.2–2.5）。
+"""Ingest, preprocess and curate the data, then load it into the MySQL star schema.
 
-命令行（在项目根目录，MySQL 要先启动：docker compose up -d db）：
-    python -m fraud_detection.database.load             # 第一次载入
-    python -m fraud_detection.database.load --replace   # 清空事实表后重新载入
+Command line (in the project root, with MySQL running: docker compose up -d db):
+    python -m fraud_detection.database.load             # first load
+    python -m fraud_detection.database.load --replace   # empty the fact table and load again
 
-清洗和整理用的就是模型 Pipeline 里的同一份代码（preprocessing/），不会出现两套规则。
-dob_email_bin 不在这里做：它的分箱边界要从训练数据里学（报告 2.4），留在建模时做。
+The steps reuse the code of the model pipeline (preprocessing/), so there is one set of rules.
+dob_email_bin is left out: its bin edges must be learned from training data at modelling time.
 """
 
 from __future__ import annotations
@@ -35,9 +35,9 @@ from fraud_detection.preprocessing.features import NEW_FEATURES, BusinessFeature
 from fraud_detection.preprocessing.missing import MissingValueSplitter
 
 BASE_ROWS = 1_000_000
-# 只靠同一行就能算出来的 5 个新特征
+# The 5 new features that only need values from the same row
 ROW_FEATURES: tuple[str, ...] = tuple(f for f in NEW_FEATURES if f != "dob_email_bin")
-# 有缺失（NaN）的整数列：pandas 会变成小数，写进 INT 列之前换回整数
+# Integer columns with missing values: pandas turns them into floats, so convert them back
 NULLABLE_INTEGERS: tuple[str, ...] = (
     "bank_months_count",
     "prev_address_months_count",
@@ -48,41 +48,43 @@ NULLABLE_INTEGERS: tuple[str, ...] = (
 
 
 def check_landing(df: pd.DataFrame, expected_rows: int | None = BASE_ROWS) -> None:
-    """落地检查（报告 2.2）：行数、列名、类型、取值对不上就停下来。"""
+    """Landing check: stop if the row count, column names, types or values are not as expected."""
     problems = []
     if expected_rows is not None and len(df) != expected_rows:
-        problems.append(f"行数是 {len(df):,}，应该是 {expected_rows:,}")
+        problems.append(f"{len(df):,} rows, expected {expected_rows:,}")
     if list(df.columns) != BASE_COLUMNS:
-        problems.append(f"列名或顺序不对：{sorted(set(df.columns) ^ set(BASE_COLUMNS))}")
+        problems.append(
+            f"wrong column names or order: {sorted(set(df.columns) ^ set(BASE_COLUMNS))}"
+        )
     else:
         for col in BASE_COLUMNS:
             if col in CATEGORICAL_FEATURES:
                 unknown = set(df[col].unique()) - set(CATEGORY_VALUES[col])
                 if unknown:
-                    problems.append(f"{col} 有没见过的取值：{unknown}")
+                    problems.append(f"{col} has unknown values: {unknown}")
             elif not pd.api.types.is_numeric_dtype(df[col]):
-                problems.append(f"{col} 应该是数字，现在是 {df[col].dtype}")
+                problems.append(f"{col} should be numeric, got {df[col].dtype}")
         if df.isna().any().any():
-            problems.append("原始数据里不应该有空值")
+            problems.append("the raw data should not contain empty values")
     if problems:
-        raise ValueError("落地检查没通过：" + "；".join(problems))
+        raise ValueError("Landing check failed: " + "; ".join(problems))
 
 
 def clean(df: pd.DataFrame) -> pd.DataFrame:
-    """数据清洗（报告 2.3）：负数缺失 → NaN 并加「是否缺失」，velocity_6h 截断到 0。
+    """Preprocessing: negative -> NaN plus an "is missing" flag, and velocity_6h capped at 0.
 
-    device_fraud_count 保留在数据库里，建模时才去掉。
+    device_fraud_count stays in the database and is only dropped at modelling time.
     """
     return Cleaner(drop=()).fit_transform(MissingValueSplitter().fit_transform(df))
 
 
 def curate(df: pd.DataFrame) -> pd.DataFrame:
-    """数据整理（报告 2.4）：在清洗后的数据上加 5 个新特征。"""
+    """Curation: add the 5 new features to the preprocessed data."""
     return BusinessFeatureBuilder(features=ROW_FEATURES).fit_transform(clean(df))
 
 
 def to_fact_table(df: pd.DataFrame) -> pd.DataFrame:
-    """整理成 fact_application 的样子：类别换成维度表的 id，application_id 从 1 开始按原始行号编。"""
+    """Shape the data like fact_application: categories become ids, application_id = row number."""
     fact = curate(df)
     for col in CATEGORICAL_FEATURES:
         ids = {value: i for i, value in enumerate(CATEGORY_VALUES[col], start=1)}
@@ -108,7 +110,7 @@ def to_fact_table(df: pd.DataFrame) -> pd.DataFrame:
 def load_fact_table(
     fact: pd.DataFrame, database_url: str | None = None, replace: bool = False
 ) -> None:
-    """用 LOAD DATA LOCAL INFILE 一次载入，比逐行 INSERT 快很多。"""
+    """Load everything with one LOAD DATA LOCAL INFILE, much faster than row-by-row INSERTs."""
     create_tables(database_url)
     with (
         tempfile.TemporaryDirectory() as tmp,
@@ -118,7 +120,9 @@ def load_fact_table(
         cur.execute("SELECT EXISTS (SELECT 1 FROM fact_application)")
         if cur.fetchone()[0]:
             if not replace:
-                raise RuntimeError("fact_application 里已经有数据；要重新载入请加 --replace")
+                raise RuntimeError(
+                    "fact_application already has data; add --replace to load it again"
+                )
             cur.execute("SET foreign_key_checks = 0")
             cur.execute("TRUNCATE TABLE fact_application")
             cur.execute("SET foreign_key_checks = 1")
@@ -135,8 +139,8 @@ def load_fact_table(
         warnings = cur.fetchall()
         if warnings:
             conn.rollback()
-            raise RuntimeError(f"载入时 MySQL 有警告，已回滚：{warnings[:3]}")
-        # 重新载入的数据变少时，旧的预测记录不能指向已经不存在的申请
+            raise RuntimeError(f"MySQL gave warnings while loading, rolled back: {warnings[:3]}")
+        # After reloading fewer rows, old predictions must not point to applications that are gone
         cur.execute(
             "UPDATE predictions p LEFT JOIN fact_application f USING (application_id) "
             "SET p.application_id = NULL "
@@ -146,7 +150,7 @@ def load_fact_table(
 
 
 def verify(fact: pd.DataFrame, database_url: str | None = None) -> pd.DataFrame:
-    """载入后核对：行数、欺诈数、每一列的合计和空值数，数据库和内存里要一样。"""
+    """Check after loading: row count, and the sum and null count of every column must match."""
     columns = [c for c in fact.columns if c != "application_id"]
     selects = ", ".join(f"SUM({c}), SUM({c} IS NULL)" for c in columns)
     with closing(connect(database_url)) as conn, conn.cursor() as cur:
@@ -154,40 +158,40 @@ def verify(fact: pd.DataFrame, database_url: str | None = None) -> pd.DataFrame:
         n_rows, *values = cur.fetchone()
     table = pd.DataFrame(
         {
-            "列": columns,
-            "合计（载入前）": [float(fact[c].sum()) for c in columns],
-            "合计（数据库）": [float(v) for v in values[0::2]],
-            "空值（载入前）": [int(fact[c].isna().sum()) for c in columns],
-            "空值（数据库）": [int(v) for v in values[1::2]],
+            "column": columns,
+            "sum_before": [float(fact[c].sum()) for c in columns],
+            "sum_in_db": [float(v) for v in values[0::2]],
+            "nulls_before": [int(fact[c].isna().sum()) for c in columns],
+            "nulls_in_db": [int(v) for v in values[1::2]],
         }
     )
-    difference = (table["合计（载入前）"] - table["合计（数据库）"]).abs()
-    sums_match = difference <= 1e-9 * table["合计（载入前）"].abs().clip(lower=1)
-    table["一致"] = sums_match & (table["空值（载入前）"] == table["空值（数据库）"])
-    if n_rows != len(fact) or not table["一致"].all():
-        bad = table.loc[~table["一致"], "列"].tolist()
+    difference = (table["sum_before"] - table["sum_in_db"]).abs()
+    sums_match = difference <= 1e-9 * table["sum_before"].abs().clip(lower=1)
+    table["match"] = sums_match & (table["nulls_before"] == table["nulls_in_db"])
+    if n_rows != len(fact) or not table["match"].all():
+        bad = table.loc[~table["match"], "column"].tolist()
         raise RuntimeError(
-            f"核对没通过：数据库 {n_rows:,} 行，应为 {len(fact):,}；不一致的列 {bad}"
+            f"Check failed: {n_rows:,} rows in the database, expected {len(fact):,}; columns that differ: {bad}"
         )
     return table
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="把 Base 清洗、整理后载入 MySQL 星型模型")
-    parser.add_argument("--replace", action="store_true", help="清空事实表后重新载入")
+    parser = argparse.ArgumentParser(description="Load Base into the MySQL star schema")
+    parser.add_argument("--replace", action="store_true", help="empty the fact table first")
     args = parser.parse_args()
 
     started = time.perf_counter()
     df = load_dataset("Base")
     check_landing(df)
-    print(f"落地检查通过：{len(df):,} 行 × {df.shape[1]} 列")
+    print(f"Landing check passed: {len(df):,} rows x {df.shape[1]} columns")
     fact = to_fact_table(df)
-    print(f"清洗、整理完成：{fact.shape[1]} 列")
+    print(f"Preprocessing and curation done: {fact.shape[1]} columns")
     load_fact_table(fact, replace=args.replace)
     verify(fact)
     print(
-        f"已载入 fact_application：{len(fact):,} 行，欺诈 {int(fact[TARGET].sum()):,} 条，"
-        f"每一列的合计和空值数都核对一致（共 {time.perf_counter() - started:.0f} 秒）"
+        f"Loaded fact_application: {len(fact):,} rows, {int(fact[TARGET].sum()):,} fraud. "
+        f"Sums and null counts match for every column ({time.perf_counter() - started:.0f} s)"
     )
 
 

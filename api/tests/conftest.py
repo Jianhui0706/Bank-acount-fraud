@@ -1,6 +1,6 @@
-"""后端测试共用：一个在假数据上训练的小模型 + 内存版的数据库。
+"""Shared by the backend tests: a small model trained on fake data + an in-memory database.
 
-数据库读写本身另外在 test_repository.py 里连真实的 MySQL 测。
+The real MySQL reads and writes are tested in test_repository.py.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ from fraud_detection.training.train_final import _defaults_as_best_params, train
 
 
 class InMemoryStore:
-    """和 MySQLPredictionRepository 一样的方法，数据存在列表里。"""
+    """Same methods as MySQLPredictionRepository, with the data in a list."""
 
     def __init__(self):
         self.rows: list[dict] = []
@@ -71,5 +71,5 @@ def client(predictor, store):
 
 @pytest.fixture()
 def application(predictor):
-    """一条合法的申请（30 个特征）。"""
+    """One valid application (30 features)."""
     return predictor.sample_application(seed=3)

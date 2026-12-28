@@ -1,7 +1,7 @@
-"""predictions 表的读写，全部是手写 SQL（报告 2.5）。建表语句在 fraud_detection/database/sql/。
+"""Read and write the predictions table in plain SQL (tables: fraud_detection/database/sql/).
 
-INSERT   每做一次预测，写入一条记录
-SELECT   查询最近的评估记录，可按日期、风险等级筛选
+INSERT   one record for every prediction
+SELECT   recent records, filtered by date and risk level
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ LIMIT %(limit)s
 
 
 class PredictionStore(Protocol):
-    """后端只依赖这几个方法；测试里可以换成内存版本。"""
+    """The only methods the backend relies on; tests replace them with an in-memory version."""
 
     def init_schema(self) -> None: ...
 
@@ -68,7 +68,7 @@ class MySQLPredictionRepository:
         created_at = datetime.now(UTC)
         params = {
             **record,
-            "created_at": created_at.replace(tzinfo=None),  # DATETIME 不带时区，统一存 UTC
+            "created_at": created_at.replace(tzinfo=None),  # DATETIME has no time zone, store UTC
             "features": json.dumps(record["features"], ensure_ascii=False),
             "top_reasons": json.dumps(record["top_reasons"], ensure_ascii=False),
         }
@@ -88,7 +88,7 @@ class MySQLPredictionRepository:
             "limit": limit,
             "risk_level": risk_level,
             "date_from": date_from,
-            # date_to 当天也算在内：查到第二天 0 点之前
+            # date_to is included: search up to midnight of the next day
             "date_to": date_to + timedelta(days=1) if date_to else None,
         }
         with self._connect() as conn, conn.cursor() as cur:

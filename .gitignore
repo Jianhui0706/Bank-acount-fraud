@@ -1,18 +1,18 @@
-# ---- 数据：原始数据不进 Git（data/ 下只保留 README.md）----
+# ---- Data: raw data is not committed (only README.md is kept in data/) ----
 data/*
 !data/README.md
 
-# ---- 模型文件：在本机训练生成，不进 Git（models/ 下只保留 README.md）----
+# ---- Model files: created locally by training (only README.md is kept in models/) ----
 models/*
 !models/README.md
 
-# ---- 实验记录 ----
+# ---- Experiment records ----
 mlruns/
 mlartifacts/
 mlflow.db
 optuna*.db
 
-# ---- 密钥和环境变量 ----
+# ---- Secrets and environment variables ----
 .env
 *.pem
 *.key
@@ -29,12 +29,12 @@ venv/
 build/
 dist/
 
-# ---- 前端 ----
+# ---- Frontend ----
 node_modules/
 web/dist/
 *.tsbuildinfo
 
-# ---- 系统 ----
+# ---- System ----
 .DS_Store
 .idea/
 .vscode/

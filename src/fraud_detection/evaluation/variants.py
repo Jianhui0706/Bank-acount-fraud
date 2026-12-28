@@ -1,15 +1,15 @@
-"""第五部分 后期优化：在 5 个 Variant 数据集上测试模型（工单 29，SCRUM-42）。
+"""Test the model on the 5 Variant datasets.
 
-不重新训练：用 Base 0–5 月上训练好的模型、同一个预处理 Pipeline、同一个阈值，
-分别在 Base 和 Variant I–V 的 6–7 月上预测，算和 3.4 一样的指标：
+No retraining: the model, pipeline and thresholds fitted on Base months 0-5 are applied to
+months 6-7 of Base and Variant I-V, with the same metrics as the main evaluation:
 
-    Recall@5%FPR、PR-AUC        在这个数据集上重新算（不依赖阈值）
-    高风险线的召回率和误报率      用 Base 上定的阈值，看换了数据后误报率还是不是 5% 左右
-    两个年龄组的误报率及其比值    同一个阈值
+    Recall@5%FPR, PR-AUC             recomputed on each dataset (no fixed threshold)
+    Recall and FPR at the high line   uses the threshold set on Base: is the FPR still about 5%?
+    FPR of the two age groups         at the same threshold
 
-Variant III、V 多出的 x1、x2 在预测前去掉（loader.split_features_target 只取 30 个特征）。
+The extra x1 and x2 of Variant III and V are dropped before prediction.
 
-命令行（在项目根目录，先运行 python -m fraud_detection.data.loader --all）：
+Command line (in the project root, after python -m fraud_detection.data.loader --all):
     python -m fraud_detection.evaluation.variants
 """
 
@@ -61,7 +61,7 @@ def evaluate_variants(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="在 Base 和 Variant I–V 的 6–7 月上测试模型")
+    parser = argparse.ArgumentParser(description="Test on months 6-7 of Base and Variant I-V")
     parser.add_argument(
         "--output", type=Path, default=config.FIGURE_DIR.parent / "variants_results.csv"
     )
@@ -72,7 +72,7 @@ def main() -> None:
     args.output.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(args.output, index=False)
     save_variant_results(FraudPredictor.load().model_version, table)
-    print(f"已保存到 {args.output}，并写进数据库的 model_metric")
+    print(f"Saved to {args.output} and to model_metric in the database")
 
 
 if __name__ == "__main__":

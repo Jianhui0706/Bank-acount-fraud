@@ -1,4 +1,4 @@
-"""训练流程共用的数据准备：从 MySQL 读 Base（报告 2.6），切出 0–5 月（交叉验证用）和 6–7 月（最终测试用）。"""
+"""Training data: read Base from MySQL, split into months 0-5 (cross-validation) and 6-7 (test)."""
 
 from __future__ import annotations
 
@@ -25,9 +25,9 @@ class TrainTestData:
 def load_train_test(
     sample_frac: float | None = None, df: pd.DataFrame | None = None
 ) -> TrainTestData:
-    """sample_frac 只用来快速试跑（比如 0.1 = 每个月随机取 10%），正式结果用全部数据。
+    """sample_frac is for quick trials only (0.1 = a random 10% of each month).
 
-    df 不传就从数据库读；单元测试传进来假数据，不需要数据库。
+    Without df the data comes from the database; unit tests pass fake data and need no database.
     """
     if df is None:
         df = load_applications()

@@ -5,28 +5,28 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "fraud-detection"
 version = "0.1.0"
-description = "银行开户欺诈检测：基于 Kaggle Bank Account Fraud 数据集的端到端机器学习项目"
+description = "Bank account opening fraud detection: an end-to-end machine learning project on the Kaggle Bank Account Fraud dataset"
 readme = "README.md"
 requires-python = ">=3.11,<3.14"
-# 建模和后端预测都要用的核心依赖。
-# 模型在本机训练一次、存成文件，后端（Docker）再加载，所以和模型文件有关的库锁死版本，
-# 保证两边完全一样，否则 joblib 读模型时可能报版本不一致。
+# Core dependencies of modelling and backend prediction.
+# The model is trained once locally and loaded by the backend in Docker, so libraries that affect
+# the model file are pinned; otherwise joblib may complain about different versions.
 dependencies = [
     "numpy==2.5.5",
     "pandas==3.1.2",
     "pyarrow==26.0.1",
-    # 随机森林直接读 NaN 需要 1.4 及以上；逻辑回归用 l1_ratio 选 L1 / L2 是 1.8 起的写法
+    # Random forest reads NaN from 1.4 on; choosing L1 / L2 with l1_ratio needs 1.8
     "scikit-learn==1.9.1",
     "xgboost==3.4.1",
     "shap==0.54.1",
     "joblib==1.6.0",
-    # 连 MySQL；cryptography 是 MySQL 8 默认的密码验证方式要用的
+    # MySQL driver; cryptography is needed for the default MySQL 8 password check
     "pymysql>=1.1",
     "cryptography>=42",
 ]
 
 [project.optional-dependencies]
-# 训练、调参、画图、notebook
+# Training, tuning, charts, notebooks
 train = [
     "optuna>=4.0",
     "mlflow>=2.16",
@@ -35,12 +35,12 @@ train = [
     "jupyterlab>=4.0",
     "ipywidgets>=8",
 ]
-# 后端
+# Backend
 api = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",
 ]
-# 开发：一条命令装好全部依赖  pip install -e ".[dev]"
+# Development: install everything with  pip install -e ".[dev]"
 dev = [
     "fraud-detection[train,api]",
     "pytest>=8",
@@ -62,10 +62,10 @@ addopts = "-q --import-mode=importlib"
 [tool.ruff]
 line-length = 100
 target-version = "py311"
-# Notebook 按阅读顺序排版，不改格式（01 前半部分是 Leo 原来的 EDA 笔记本）
+# Notebooks are laid out for reading, so they are not reformatted
 extend-exclude = ["notebooks"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
-# 中文注释和表格行宽不好控制，长行交给 ruff format 处理
+# Long comments and table lines are left to ruff format
 ignore = ["E501"]

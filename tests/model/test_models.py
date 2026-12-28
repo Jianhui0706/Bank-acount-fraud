@@ -24,7 +24,7 @@ def test_pipeline_fits_and_outputs_probabilities(fake_train_test, name):
 
 
 def test_class_imbalance_settings():
-    # 3.3.4：三种模型都加了类别权重
+    # All three models use class weights
     lr = get_model("logistic_regression").make_estimator(
         get_model("logistic_regression").default_params
     )
@@ -35,7 +35,7 @@ def test_class_imbalance_settings():
 
 
 def test_logistic_regression_is_l2_with_lbfgs():
-    # 2026-12-06 Leo 定：只调 C，正则类型固定 L2
+    # Only C is tuned; the penalty is always L2
     spec = get_model("logistic_regression")
     clf = spec.make_estimator(spec.default_params)
     assert (clf.solver, clf.l1_ratio) == ("lbfgs", 0.0)
@@ -43,7 +43,7 @@ def test_logistic_regression_is_l2_with_lbfgs():
 
 
 def test_random_forest_reads_nan_directly(fake_train_test):
-    # 3.3.4：随机森林不做中位数填补，NaN 直接进模型（scikit-learn >= 1.4）
+    # Random forest gets NaN directly, no median filling (scikit-learn >= 1.4)
     pipeline = get_model("random_forest").build_pipeline({"n_estimators": 20})
     transformed = pipeline.named_steps["preprocess"].fit_transform(fake_train_test.X_train)
     assert transformed.isna().any().any()
@@ -56,13 +56,13 @@ def test_xgboost_early_stopping_uses_training_data_only(fake_train_test):
     clf = EarlyStoppingXGBClassifier(learning_rate=0.3, early_stopping_rounds=5, max_rounds=500)
     clf.fit(X, data.y_train)
     assert 0 <= clf.best_iteration_ < 500
-    # 默认 scale_pos_weight = 正常条数 ÷ 欺诈条数（留出早停数据后的训练部分）
+    # Default scale_pos_weight = genuine rows / fraud rows (after the early-stopping hold-out)
     ratio = (data.y_train == 0).sum() / (data.y_train == 1).sum()
     assert clf.scale_pos_weight_ == pytest.approx(ratio, rel=0.05)
 
 
 class _FakeTrial:
-    """不用真的跑 Optuna，也能检查搜索空间能不能造出模型。"""
+    """Check that the search space builds a model, without running Optuna."""
 
     def suggest_float(self, name, low, high, log=False):
         return low
