@@ -7,6 +7,8 @@ Data analysis and machine learning on the Kaggle Bank Account Fraud (BAF) datase
 - Main metric: Recall@5%FPR (share of fraud detected at a false positive rate of at most 5%); PR-AUC as second metric
 - Validation: 4-fold walk-forward cross-validation on months 0-5; months 6-7 are the final test, used once
 
+**Project report**: [Project Proposal (PDF, 14 pages)](docs/project-proposal.pdf) with the business background, system design, main findings and model results. The single page with an AI chat box and the cloud deployment described there are planned and not built yet.
+
 ## Notebooks
 
 Notebook 01 contains the main data analysis.
@@ -24,6 +26,7 @@ Notebook 01 contains the main data analysis.
 ├── requirements.txt        everything to install, with pip install -r requirements.txt
 ├── pyproject.toml          settings of the fraud_detection package, used by the Docker image
 ├── data/                   raw data (not in Git, see data/README.md)
+├── docs/                   project report (PDF)
 ├── notebooks/              the 4 notebooks above
 ├── models/                 trained model and model_info.json (not in Git)
 ├── optuna.db               tuning history; with it notebook 03 takes minutes instead of hours (not in Git)
