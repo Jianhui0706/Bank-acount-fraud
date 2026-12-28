@@ -4,18 +4,18 @@ Data analysis and machine learning on the Kaggle Bank Account Fraud (BAF) datase
 
 - Task: give every account opening application a fraud risk score, a risk level (Low / Medium / High), a recommendation and the top 5 risk reasons
 - Data: `Base.csv`, 1,000,000 applications, 1.10% fraud, 8 months (month 0-7)
-- Main metric: Recall@5%FPR (how much fraud is caught while wrongly blocking at most 5% of genuine customers); PR-AUC as second metric
+- Main metric: Recall@5%FPR (share of fraud detected at a false positive rate of at most 5%); PR-AUC as second metric
 - Validation: 4-fold walk-forward cross-validation on months 0-5; months 6-7 are the final test, used once
 
 ## Notebooks
 
-Start with 01, the main analysis of the data.
+Notebook 01 contains the main data analysis.
 
 | Notebook | Section of the project design | Content |
 |---|---|---|
-| `01_data_exploration.ipynb` | 3.1 Exploratory data analysis | Summary statistics, distributions, outliers, missing and negative values, how fraud differs, new features, changes over time, Base against the 5 Variants, cross-validation design |
+| `01_data_exploration.ipynb` | 3.1 Exploratory data analysis | Summary statistics, distributions, outliers, missing and negative values, fraud patterns, new features, monthly changes, comparison with the 5 Variants, cross-validation design |
 | `02_data_preprocessing.ipynb` | 3.2 Data preprocessing | Splitting missing values, new features, encoding, standardisation, star schema |
-| `03_model_training.ipynb` | 3.3 Three models | How the models work and why they were chosen, fair comparison, tuning (reads months 0-5 from MySQL) |
+| `03_model_training.ipynb` | 3.3 Three models | Models, comparison setup, experiments, tuning (reads months 0-5 from MySQL) |
 | `04_model_evaluation_dashboard.ipynb` | 3.4 Model evaluation | Metrics, thresholds, SHAP, fairness, 5 other datasets, net benefit; metrics written back to MySQL |
 
 ## Folder structure
@@ -75,7 +75,7 @@ The notebooks use the same code, so this is only needed to train without opening
 # 4-fold walk-forward cross-validation (logged to MLflow)
 python -m fraud_detection.training.cross_validate --model all                   # baseline of the three models
 python -m fraud_detection.training.cross_validate --model logistic_regression --pca 5   # with and without PCA
-python -m fraud_detection.training.cross_validate --model xgboost --feature-ablation    # do the new features help?
+python -m fraud_detection.training.cross_validate --model xgboost --feature-ablation    # effect of the new features
 
 # Tune hyperparameters with Optuna; the result goes to models/best_params.json
 python -m fraud_detection.training.tune --model all --n-trials 20
