@@ -38,6 +38,6 @@ web/src/
 # 本机开发（后端先在 8000 端口跑起来）
 cd web && npm install && npm run dev      # http://localhost:5173
 
-# 或者在项目根目录一条命令起前端、后端、PostgreSQL
+# 或者在项目根目录一条命令起前端、后端、MySQL
 docker compose up --build                 # http://localhost:8080
 ```
