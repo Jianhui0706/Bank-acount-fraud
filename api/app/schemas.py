@@ -1,6 +1,6 @@
 """接口的输入输出格式，用 Pydantic 校验（计划书 2.3、工单 19）。
 
-一条申请 = 30 个特征。柜员填 10 项（其中 3 项可以留空），系统带入 20 项（2.2）。
+一条申请 = 30 个特征。柜员填 10 项（其中 4 项可以留空），系统带入 20 项（2.2）。
 6 个会缺失的特征可以传 null，也可以照原始数据的写法传负数。
 """
 
@@ -37,8 +37,10 @@ class ApplicationFeatures(BaseModel):
     housing_status: HousingStatus
     proposed_credit_limit: float = Field(ge=0, description="申请的信用额度")
     payment_type: PaymentType
-    intended_balcon_amount: float | None = Field(description="计划存入金额（负数或 null = 缺失）")
-    # 下面三项顾客答不上来可以留空（null），系统按缺失处理
+    # 下面四项顾客答不上来可以留空（null），系统按缺失处理
+    intended_balcon_amount: float | None = Field(
+        default=None, description="计划存入金额（负数或 null = 缺失）"
+    )
     current_address_months_count: float | None = Field(default=None, ge=-1)
     prev_address_months_count: float | None = Field(default=None, ge=-1)
     bank_months_count: float | None = Field(default=None, ge=-1)

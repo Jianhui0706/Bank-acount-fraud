@@ -107,8 +107,9 @@ TELLER_FEATURES: list[str] = [
     "prev_address_months_count",
     "bank_months_count",
 ]
-# 后三项顾客答不上来可以留空，系统按缺失处理
+# 这四项顾客答不上来可以留空，系统按缺失处理
 TELLER_OPTIONAL_FEATURES: list[str] = [
+    "intended_balcon_amount",
     "current_address_months_count",
     "prev_address_months_count",
     "bank_months_count",

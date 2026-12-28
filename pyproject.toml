@@ -33,6 +33,7 @@ train = [
     "matplotlib>=3.8",
     "seaborn>=0.13",
     "jupyterlab>=4.0",
+    "ipywidgets>=8",
 ]
 # 后端
 api = [

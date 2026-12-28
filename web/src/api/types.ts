@@ -4,7 +4,7 @@ export type Channel = "柜台" | "线上";
 export type RiskLevel = "低" | "中" | "高";
 export type Decision = "通过" | "转人工复核" | "暂不通过";
 
-/** 一条申请的 30 个特征。柜员可以留空的三项允许 null。 */
+/** 一条申请的 30 个特征。柜员可以留空的四项允许 null。 */
 export type ApplicationFeatures = Record<string, number | string | null>;
 
 export interface Reason {

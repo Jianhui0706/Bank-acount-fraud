@@ -43,7 +43,7 @@ uvicorn app.main:app --app-dir api --reload
 | `/predictions` | GET | 最近的评估记录；参数 `limit`（默认 20）、`risk_level`（低 / 中 / 高）、`date_from`、`date_to` |
 | `/sample` | GET | 6–7 月测试数据里的一条申请（「载入示例顾客」按钮） |
 
-柜员可以留空的三项（`current_address_months_count`、`prev_address_months_count`、`bank_months_count`）传 `null`，按缺失处理。
+柜员可以留空的四项（`intended_balcon_amount`、`current_address_months_count`、`prev_address_months_count`、`bank_months_count`）传 `null`，按缺失处理。
 
 ## 测试
 
