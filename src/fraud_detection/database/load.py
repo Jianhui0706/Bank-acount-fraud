@@ -1,6 +1,6 @@
 """Ingest, preprocess and curate the data, then load it into the MySQL star schema.
 
-Command line (in the project root, with MySQL running: docker compose up -d db):
+Command line (in the project root, with MySQL running: docker compose up -d --wait db):
     python -m fraud_detection.database.load             # first load
     python -m fraud_detection.database.load --replace   # empty the fact table and load again
 

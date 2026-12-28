@@ -7,7 +7,7 @@ name = "fraud-detection"
 version = "0.1.0"
 description = "Bank account opening fraud detection: an end-to-end machine learning project on the Kaggle Bank Account Fraud dataset"
 readme = "README.md"
-requires-python = ">=3.11,<3.14"
+requires-python = ">=3.12,<3.14"
 # Core dependencies of modelling and backend prediction.
 # The model is trained once locally and loaded by the backend in Docker, so libraries that affect
 # the model file are pinned; otherwise joblib may complain about different versions.
@@ -40,7 +40,7 @@ api = [
     "fastapi>=0.115",
     "uvicorn[standard]>=0.30",
 ]
-# Development: install everything with  pip install -e ".[dev]"
+# Development. For the notebooks use  pip install -r requirements.txt  (keep both lists the same)
 dev = [
     "fraud-detection[train,api]",
     "pytest>=8",
