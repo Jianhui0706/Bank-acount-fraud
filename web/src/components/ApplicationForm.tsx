@@ -40,7 +40,7 @@ export default function ApplicationForm({ loadingSample, submitting, onLoadSampl
     const teller: Record<string, unknown> = {};
     TELLER_FEATURES.forEach((f) => {
       const v = sample[f];
-      // 选填的三项在数据里用 -1 表示「没填」，表单上显示为空
+      // 选填的四项在数据里用负数 表示「没填」，表单上显示为空
       teller[f] = TELLER_OPTIONAL_FEATURES.includes(f) && typeof v === "number" && v < 0 ? null : v;
     });
     form.setFieldsValue(teller);

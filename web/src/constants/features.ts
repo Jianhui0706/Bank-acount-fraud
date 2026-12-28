@@ -47,8 +47,9 @@ export const TELLER_FEATURES = [
   "bank_months_count",
 ] as const;
 
-/** 顾客答不上来可以留空的三项，系统按缺失处理 */
+/** 顾客答不上来可以留空的四项，系统按缺失处理 */
 export const TELLER_OPTIONAL_FEATURES: readonly string[] = [
+  "intended_balcon_amount",
   "current_address_months_count",
   "prev_address_months_count",
   "bank_months_count",

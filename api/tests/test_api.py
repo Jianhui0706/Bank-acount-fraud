@@ -5,7 +5,7 @@ from app.main import create_app
 from app.settings import Settings
 from fastapi.testclient import TestClient
 
-from fraud_detection.data.schema import RAW_FEATURES
+from fraud_detection.data.schema import RAW_FEATURES, TELLER_OPTIONAL_FEATURES
 
 
 def _predict(client, application, channel="柜台"):
@@ -57,7 +57,7 @@ def test_online_channel_uses_same_endpoint(client, application):
 
 
 def test_optional_teller_fields_can_be_blank(client, application):
-    for field in ("current_address_months_count", "prev_address_months_count", "bank_months_count"):
+    for field in TELLER_OPTIONAL_FEATURES:
         application[field] = None
     assert _predict(client, application).status_code == 200
 
@@ -141,3 +141,10 @@ def test_sample_is_a_valid_application(client):
     sample = client.get("/sample", params={"seed": 1}).json()["features"]
     assert set(sample) == set(RAW_FEATURES)
     assert _predict(client, sample).status_code == 200
+
+
+def test_system_values_from_the_database_can_be_null(client, application):
+    # 从 MySQL 读出来的申请，缺失是 null 而不是 -1
+    application["session_length_in_minutes"] = None
+    application["device_distinct_emails_8w"] = None
+    assert _predict(client, application).status_code == 200

@@ -25,6 +25,11 @@ from fraud_detection.training.data import TrainTestData, load_train_test
 from fraud_detection.training.tracking import log_cv_result, mlflow_run
 
 
+def completed_trials(study) -> list:
+    """跑完的试验；不含中断时跑到一半的。"""
+    return [t for t in study.trials if t.value is not None]
+
+
 def tune_model(
     spec: ModelSpec,
     data: TrainTestData,
@@ -60,8 +65,8 @@ def tune_model(
         load_if_exists=storage is not None,
     )
     with mlflow_run(experiment, run_name=f"{spec.name} · Optuna"):
-        # 已经跑过的试验算在 n_trials 里，中断后接着跑不会多跑
-        remaining = max(n_trials - len(study.trials), 0)
+        # 已经跑完的试验算在 n_trials 里，中断后接着跑不会多跑（中断时跑到一半的那组不算）
+        remaining = max(n_trials - len(completed_trials(study)), 0)
         study.optimize(objective, n_trials=remaining, timeout=timeout)
     return study
 
@@ -77,7 +82,7 @@ def save_best_params(studies: dict, model_dir: Path) -> dict:
             "cv_recall_at_5fpr": best.value,
             "cv_pr_auc": best.user_attrs.get("cv_pr_auc"),
             "fold_recall_at_5fpr": best.user_attrs.get("fold_recall_at_5fpr"),
-            "n_trials": len(study.trials),
+            "n_trials": len(completed_trials(study)),
         }
     summary["best_model"] = max(
         summary["models"], key=lambda m: summary["models"][m]["cv_recall_at_5fpr"]
