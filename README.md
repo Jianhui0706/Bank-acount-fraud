@@ -25,7 +25,9 @@ Start with 01, the main analysis of the data.
 ├── data/                   raw data (not in Git, see data/README.md)
 ├── notebooks/              the 4 notebooks above
 ├── models/                 trained model and model_info.json (not in Git)
-├── reports/                figures and tables written by training
+├── optuna.db               tuning history; with it notebook 03 takes minutes instead of hours (not in Git)
+├── reports/                figures and tables, created when training runs from the command line
+├── docker-compose.yml      starts MySQL, the backend and the frontend
 ├── src/fraud_detection/    modelling code, shared by training and the backend
 │   ├── config.py           paths, month split, random seed, 5% false positive rate
 │   ├── plotting.py         chart style of the notebooks
@@ -98,7 +100,7 @@ docker compose up --build
 # API documentation http://localhost:8000/docs, MySQL on port 3306
 ```
 
-Train the model first (`models/` must contain `model.joblib`); the backend only loads it. See [api/README.md](api/README.md) for the endpoints and [web/README.md](web/README.md) for the pages.
+`models/` must contain `model.joblib` (created by notebook 04 or by training); the backend only loads it. See [api/README.md](api/README.md) for the endpoints and [web/README.md](web/README.md) for the pages.
 
 ## Preprocessing
 
