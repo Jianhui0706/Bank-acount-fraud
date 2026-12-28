@@ -1,20 +1,20 @@
 # data/
 
-原始数据放在这里，**不进 Git**（见 `.gitignore`）。
+The raw data goes here. It is **not committed** (see `.gitignore`).
 
-1. 从 Kaggle 下载 Bank Account Fraud 数据集，把 `archive.zip` 放到这个文件夹。
-2. 在项目根目录运行：
+1. Download the Bank Account Fraud dataset from Kaggle and put `archive.zip` in this folder.
+2. Run in the project root:
 
    ```bash
-   python -m fraud_detection.data.loader            # 解压 Base.csv 并另存 base.parquet
-   python -m fraud_detection.data.loader --all      # 连同 Variant I–V 一起（第 6 天后期优化用）
+   python -m fraud_detection.data.loader            # extract Base.csv and save base.parquet
+   python -m fraud_detection.data.loader --all      # also Variant I-V (compared in notebook 01, used for testing at the end of notebook 04)
    ```
 
-运行后这里会有：
+Afterwards this folder contains:
 
-| 文件 | 说明 |
-| --- | --- |
-| `archive.zip` | 下载的压缩包（6 个 CSV，各 100 万行） |
-| `Base.csv` | 建模用的原始数据，32 列 |
-| `base.parquet` | 同一份数据的 Parquet 版本，读得更快，代码默认读它 |
-| `variant_i.parquet` … `variant_v.parquet` | 后期优化用（`--all` 才会生成） |
+| File | Content |
+|---|---|
+| `archive.zip` | the download (6 CSVs with 1,000,000 rows each) |
+| `Base.csv` | the raw data used for analysis and modelling, 32 columns; loaded into MySQL with `python -m fraud_detection.database.load` |
+| `base.parquet` | the same data as Parquet, faster to read, used by default |
+| `variant_i.parquet` ... `variant_v.parquet` | the 5 other datasets (only with `--all`) |

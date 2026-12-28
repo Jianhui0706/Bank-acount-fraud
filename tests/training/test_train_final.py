@@ -19,7 +19,7 @@ def test_model_info_contents(trained_model_dir):
         "random_forest",
         "xgboost",
     ]
-    # 最优模型按交叉验证选
+    # The best model is selected by cross-validation
     cv_scores = {m["name"]: m["cv"]["recall_at_5fpr"] for m in info["models"]}
     assert info["best_model"] == max(cv_scores, key=cv_scores.get)
     t = info["thresholds"]
@@ -29,5 +29,5 @@ def test_model_info_contents(trained_model_dir):
     assert info["data"]["test_months"] == [6, 7]
     curve = info["threshold_curve"]
     assert curve[0]["threshold"] < curve[-1]["threshold"]
-    assert curve[0]["recall"] >= curve[-1]["recall"]  # 阈值越高，召回率越低
+    assert curve[0]["recall"] >= curve[-1]["recall"]  # higher threshold, lower recall
     assert len(info["features"]["teller"]) == 10 and len(info["features"]["system"]) == 20

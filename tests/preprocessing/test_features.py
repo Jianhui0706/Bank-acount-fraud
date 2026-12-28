@@ -34,7 +34,7 @@ def test_formulas_from_plan_3_1_3():
 
 
 def test_addr_total_months_missing_rules():
-    # 一项缺失按 0 算，两项都缺失才记为缺失（拆分前的 -1 和拆分后的 NaN 都算缺失）
+    # One missing value counts as 0, both missing = missing (-1 before and NaN after splitting)
     X = _frame(
         prev_address_months_count=[np.nan, -1, 12, np.nan],
         current_address_months_count=[30, 30, np.nan, -1],
@@ -55,7 +55,7 @@ def test_dob_email_bins_learned_on_training_data_only():
     train = _frame(n=100, date_of_birth_distinct_emails_4w=list(range(100)))
     builder = BusinessFeatureBuilder(features=("dob_email_bin",), dob_email_n_bins=5).fit(train)
     assert len(builder.dob_email_edges_) == 4
-    # 新数据的分布不同，也只用训练时学到的边界
+    # New data has another distribution but still uses the edges learned in training
     new = _frame(n=3, date_of_birth_distinct_emails_4w=[0, 50, 1_000])
     bins = builder.transform(new)["dob_email_bin"].tolist()
     assert bins == [0.0, 2.0, 4.0]

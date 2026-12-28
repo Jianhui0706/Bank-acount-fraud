@@ -11,13 +11,13 @@ from fraud_detection.validation.metrics import (
 
 
 def test_hand_computed_example():
-    # 20 个正常（分数 0.00–0.19）+ 2 个欺诈（0.185 和 0.50）
-    # 误报率 ≤ 5% 意味着最多冤枉 1 个正常客户：阈值 0.185 时冤枉 1 个（0.19），抓到 2 个
+    # 20 genuine (scores 0.00-0.19) + 2 fraud (0.185 and 0.50)
+    # FPR <= 5% allows 1 blocked genuine customer: threshold 0.185 blocks 1 (0.19) and catches 2
     y = np.array([0] * 20 + [1, 1])
     s = np.concatenate([np.arange(20) / 100, [0.185, 0.50]])
     assert recall_at_fpr(y, s) == pytest.approx(1.0)
     assert threshold_at_fpr(y, s) == pytest.approx(0.185)
-    # 误报率上限 0 时，只能抓到分数高于所有正常客户的那 1 个
+    # With an FPR limit of 0, only the fraud scoring above every genuine customer is caught
     assert recall_at_fpr(y, s, max_fpr=0.0) == pytest.approx(0.5)
 
 
@@ -27,7 +27,7 @@ def test_perfect_and_random_scores():
     assert recall_at_fpr(y, y.astype(float)) == pytest.approx(1.0)
     assert pr_auc(y, y.astype(float)) == pytest.approx(1.0)
     random_recall = recall_at_fpr(y, rng.random(5_000))
-    assert random_recall < 0.2  # 随机打分大约只有 5%
+    assert random_recall < 0.2  # random scores give only about 5%
 
 
 def test_threshold_respects_fpr_limit():

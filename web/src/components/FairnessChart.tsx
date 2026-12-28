@@ -1,4 +1,4 @@
-// 年龄组误报率对比图（用户故事 6）：模型公不公平
+// False positive rate by age group: is the model fair?
 import { useMemo } from "react";
 import { Typography } from "antd";
 import type { ModelInfo } from "../api/types";
@@ -10,7 +10,7 @@ export default function FairnessChart({ fairness }: { fairness: ModelInfo["fairn
     () => ({
       tooltip: { valueFormatter: (v: number) => pct(v, 2) },
       grid: { left: 60, right: 20, top: 20, bottom: 30 },
-      xAxis: { type: "category", data: fairness.groups.map((g) => `${g.group} 岁`) },
+      xAxis: { type: "category", data: fairness.groups.map((g) => `Age ${g.group}`) },
       yAxis: { type: "value", axisLabel: { formatter: (v: number) => `${(v * 100).toFixed(1)}%` } },
       series: [
         {
@@ -28,8 +28,8 @@ export default function FairnessChart({ fairness }: { fairness: ModelInfo["fairn
     <>
       <EChart option={option} height={260} />
       <Typography.Paragraph type="secondary">
-        用高风险线（阈值 {num(fairness.threshold)}）在 6–7 月测试集上算。两组误报率之比{" "}
-        {num(fairness.fpr_ratio, 3)}（{fairness.ratio_definition}）。年龄组只在评估时用，不作为特征。
+        Measured on the test months 6-7 at the high-risk line (threshold {num(fairness.threshold)}). Ratio of the two rates:{" "}
+        {num(fairness.fpr_ratio, 3)} ({fairness.ratio_definition}). Age groups are only used for this check, never as a feature.
       </Typography.Paragraph>
     </>
   );

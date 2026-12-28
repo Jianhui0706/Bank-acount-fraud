@@ -1,6 +1,6 @@
-"""POST /predict：顾客信息 → 风险概率、风险等级、开卡建议、前 5 个原因（用户故事 1、2、4）。
+"""POST /predict: customer details -> risk score, risk level, recommendation, top 5 reasons.
 
-结果用 SQL 的 INSERT 写进 predictions 表（用户故事 3）。
+The result is written to the predictions table with an SQL INSERT.
 """
 
 from fastapi import APIRouter

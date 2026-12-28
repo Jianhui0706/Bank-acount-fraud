@@ -1,43 +1,41 @@
-# web/ 前端（React + TypeScript + Vite + Ant Design + ECharts）
+# web/ frontend (React + TypeScript + Vite + Ant Design + ECharts)
 
-只有两个页面（计划书 2.2、3.5）：
-
-| 页面 | 地址 | 谁用 | 调用的接口 |
+| Page | Address | User | Endpoints |
 | --- | --- | --- | --- |
-| 顾客风险评估 | `/assessment` | 银行柜员（用户故事 1–3） | `GET /sample`、`POST /predict`、`GET /predictions` |
-| 模型效果展示 | `/performance` | 风控主管（用户故事 5、6） | `GET /model/info` |
+| Risk Assessment | `/assessment` | bank teller | `GET /sample`, `POST /predict`, `GET /predictions` |
+| Model Performance | `/performance` | risk manager | `GET /model/info` |
 
-线上开卡系统（用户故事 4）不经过页面，直接调用同一个 `POST /predict`。
+The online account-opening system calls the same `POST /predict` directly, without a page.
 
 ```
 web/src/
-├── main.tsx               入口（中文语言包）
-├── App.tsx                布局和路由
+├── main.tsx               entry point
+├── App.tsx                layout and routes
 ├── api/
-│   ├── client.ts          调后端的函数（都走 /api 前缀）
-│   └── types.ts           和后端对应的类型
-├── constants/features.ts  30 个特征的中文说明、柜员 10 项 / 系统 20 项
+│   ├── client.ts          functions that call the backend (all under /api)
+│   └── types.ts           types matching the backend
+├── constants/features.ts  labels of the 30 features, 10 teller items / 20 system items
 ├── pages/
-│   ├── RiskAssessment.tsx     顾客风险评估页
-│   └── ModelPerformance.tsx   模型效果展示页
+│   ├── RiskAssessment.tsx     risk assessment page
+│   └── ModelPerformance.tsx   model performance page
 └── components/
-    ├── ApplicationForm.tsx        柜员填 10 项 + 系统带入 20 项（只读）+「载入示例顾客」
-    ├── RiskResultCard.tsx         风险概率、等级、开卡建议、前 5 个原因
-    ├── RecentPredictionsTable.tsx 最近 20 条评估记录，可按日期、风险等级筛选
-    ├── ModelComparisonTable.tsx   三模型对比表
-    ├── ThresholdPanel.tsx         阈值滑块，召回率和误报率跟着变
-    ├── ShapImportanceChart.tsx    SHAP 特征重要性图
-    ├── FairnessChart.tsx          年龄组误报率图
-    ├── EChart.tsx                 ECharts 小包装
-    └── format.ts                  百分比、颜色、开卡建议文字
+    ├── ApplicationForm.tsx        10 teller items + 20 system items (read-only) + "Load sample customer"
+    ├── RiskResultCard.tsx         risk score, risk level, recommendation, top 5 reasons
+    ├── RecentPredictionsTable.tsx last 20 assessments, filtered by date and risk level
+    ├── ModelComparisonTable.tsx   comparison of the three models
+    ├── ThresholdPanel.tsx         threshold slider with recall and false positive rate
+    ├── ShapImportanceChart.tsx    SHAP feature importance
+    ├── FairnessChart.tsx          false positive rate by age group
+    ├── EChart.tsx                 small ECharts wrapper
+    └── format.ts                  percentages, colours, recommendation text
 ```
 
-## 运行
+## Run
 
 ```bash
-# 本机开发（后端先在 8000 端口跑起来）
+# Development (start the backend on port 8000 first)
 cd web && npm install && npm run dev      # http://localhost:5173
 
-# 或者在项目根目录一条命令起前端、后端、PostgreSQL
+# Or everything with one command in the project root
 docker compose up --build                 # http://localhost:8080
 ```

@@ -1,5 +1,5 @@
-// 调后端的函数。所有请求都走 /api 前缀：
-// 本机开发时由 Vite 转给 localhost:8000，Docker 里由 nginx 转给 api 容器。
+// Functions that call the backend. All requests use the /api prefix:
+// forwarded to localhost:8000 by Vite in development and to the api container by nginx in Docker.
 
 import type {
   ApplicationFeatures,
@@ -23,7 +23,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       const body = await response.json();
       detail = typeof body.detail === "string" ? body.detail : JSON.stringify(body.detail);
     } catch {
-      // 不是 JSON，就用状态码
+      // not JSON: fall back to the status code
     }
     throw new Error(detail);
   }

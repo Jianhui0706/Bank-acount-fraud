@@ -3,7 +3,7 @@ from fraud_detection.evaluation.variants import evaluate_variants
 
 
 def test_variants_table(tmp_path, trained_model_dir):
-    # Variant III 多出 x1、x2，预测前去掉
+    # Variant III has extra columns x1 and x2, dropped before prediction
     make_fake_applications(3_000, seed=11).to_parquet(tmp_path / "base.parquet")
     make_fake_applications(3_000, seed=12).assign(x1=0.1, x2=0.2).to_parquet(
         tmp_path / "variant_iii.parquet"

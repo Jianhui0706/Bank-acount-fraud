@@ -1,10 +1,10 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// 本机开发：npm run dev，前端在 5173，/api 开头的请求转给本机 8000 端口的后端
+// Development: npm run dev serves on 5173 and forwards /api to the backend on port 8000
 export default defineConfig({
   plugins: [react()],
-  // Ant Design + ECharts 打包后两兆多，内部演示用，不拆包
+  // Ant Design + ECharts bundle to over 2 MB; fine for an internal demo, so no code splitting
   build: { chunkSizeWarningLimit: 3000 },
   server: {
     port: 5173,

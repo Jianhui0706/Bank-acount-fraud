@@ -1,4 +1,4 @@
-// 模型效果展示页：风控主管用（用户故事 5、6）
+// Model performance page for the risk manager
 import { useEffect, useState } from "react";
 import { Alert, Card, Col, Descriptions, Row, Spin, Typography } from "antd";
 import { getModelInfo } from "../api/client";
@@ -17,42 +17,42 @@ export default function ModelPerformance() {
     getModelInfo().then(setInfo).catch((e: Error) => setError(e.message));
   }, []);
 
-  if (error) return <Alert type="error" showIcon title="读取模型信息失败" description={error} />;
+  if (error) return <Alert type="error" showIcon title="Could not load the model information" description={error} />;
   if (!info) return <Spin size="large" style={{ display: "block", marginTop: 80 }} />;
 
   return (
     <>
-      <Typography.Title level={3}>模型效果展示</Typography.Title>
+      <Typography.Title level={3}>Model Performance</Typography.Title>
       <Descriptions size="small" column={4} style={{ marginBottom: 16 }}>
-        <Descriptions.Item label="上线模型">{info.best_model_display_name}</Descriptions.Item>
-        <Descriptions.Item label="模型版本">{info.model_version}</Descriptions.Item>
-        <Descriptions.Item label="训练数据">
-          0–5 月 {info.data.n_train.toLocaleString()} 条，欺诈 {pct(info.data.train_fraud_rate, 2)}
+        <Descriptions.Item label="Model in use">{info.best_model_display_name}</Descriptions.Item>
+        <Descriptions.Item label="Model version">{info.model_version}</Descriptions.Item>
+        <Descriptions.Item label="Training data">
+          Months 0-5: {info.data.n_train.toLocaleString("en")} rows, fraud {pct(info.data.train_fraud_rate, 2)}
         </Descriptions.Item>
-        <Descriptions.Item label="测试数据">
-          6–7 月 {info.data.n_test.toLocaleString()} 条，欺诈 {pct(info.data.test_fraud_rate, 2)}
+        <Descriptions.Item label="Test data">
+          Months 6-7: {info.data.n_test.toLocaleString("en")} rows, fraud {pct(info.data.test_fraud_rate, 2)}
         </Descriptions.Item>
       </Descriptions>
 
-      <Card title="三种模型对比" style={{ marginBottom: 16 }}>
+      <Card title="Comparison of the three models" style={{ marginBottom: 16 }}>
         <ModelComparisonTable models={info.models} bestModel={info.best_model} />
         <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>
-          选模型只看交叉验证：{info.selection_rule}。测试集只评估一次。
+          The model is selected by cross-validation only: {info.selection_rule}. The test set is used once.
         </Typography.Paragraph>
       </Card>
 
-      <Card title="风险阈值：召回率和误报率怎么取舍" style={{ marginBottom: 16 }}>
+      <Card title="Risk thresholds: recall against false positives" style={{ marginBottom: 16 }}>
         <ThresholdPanel curve={info.threshold_curve} thresholds={info.thresholds} />
       </Card>
 
       <Row gutter={16}>
         <Col xs={24} lg={14}>
-          <Card title="模型主要看什么（SHAP 特征重要性）">
+          <Card title="What the model looks at (SHAP importance)">
             <ShapImportanceChart items={info.shap_importance} />
           </Card>
         </Col>
         <Col xs={24} lg={10}>
-          <Card title="不同年龄组的误报率">
+          <Card title="False positive rate by age group">
             <FairnessChart fairness={info.fairness} />
           </Card>
         </Col>

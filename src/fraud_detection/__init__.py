@@ -1,7 +1,7 @@
-"""银行开户欺诈检测：建模代码。
+"""Bank account opening fraud detection: modelling code.
 
-训练（training/）和后端预测（inference/）共用这里的数据读取、预处理和特征代码，
-保证两边的处理方式完全一致（计划书 2.3）。
+Training (training/) and backend prediction (inference/) share the data loading, preprocessing
+and feature code in this package, so both sides treat the data in exactly the same way.
 """
 
 __version__ = "0.1.0"

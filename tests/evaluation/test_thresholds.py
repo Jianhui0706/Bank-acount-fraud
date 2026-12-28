@@ -15,9 +15,9 @@ def test_high_line_is_stricter_than_medium_line():
     y, s = _data()
     t = fit_thresholds(y, s, high_fpr=0.05, medium_fpr=0.10)
     assert t.medium < t.high
-    assert t.level(t.high) == "高"
-    assert t.level((t.medium + t.high) / 2) == "中"
-    assert t.level(t.medium - 1e-9) == "低"
+    assert t.level(t.high) == "High"
+    assert t.level((t.medium + t.high) / 2) == "Medium"
+    assert t.level(t.medium - 1e-9) == "Low"
 
 
 def test_medium_fpr_must_be_larger():
@@ -27,8 +27,8 @@ def test_medium_fpr_must_be_larger():
 
 
 def test_decisions_follow_plan():
-    # 1.3：低风险「通过」，中风险「转人工复核」，高风险「暂不通过」
-    assert DECISIONS == {"低": "通过", "中": "转人工复核", "高": "暂不通过"}
+    # One recommendation per risk level
+    assert DECISIONS == {"Low": "Approve", "Medium": "Manual review", "High": "Decline for now"}
 
 
 def test_curve_is_monotonic():

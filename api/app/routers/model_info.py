@@ -1,6 +1,6 @@
-"""GET /model/info：模型版本、阈值、三种模型的对比指标、SHAP 重要性、年龄组误报率。
+"""GET /model/info: version, thresholds, metrics of the three models, SHAP importance, fairness.
 
-模型效果展示页用它画图（用户故事 5、6）。内容就是训练时保存的 model_info.json。
+The model performance page draws its charts from it. Content = model_info.json from training.
 """
 
 from typing import Any

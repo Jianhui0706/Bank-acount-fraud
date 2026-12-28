@@ -1,10 +1,10 @@
-// 和后端 api/app/schemas.py、models/model_info.json 对应的类型
+// Types matching api/app/schemas.py and models/model_info.json in the backend
 
-export type Channel = "柜台" | "线上";
-export type RiskLevel = "低" | "中" | "高";
-export type Decision = "通过" | "转人工复核" | "暂不通过";
+export type Channel = "Branch" | "Online";
+export type RiskLevel = "Low" | "Medium" | "High";
+export type Decision = "Approve" | "Manual review" | "Decline for now";
 
-/** 一条申请的 30 个特征。柜员可以留空的三项允许 null。 */
+/** The 30 features of one application. The four items a teller may leave blank accept null. */
 export type ApplicationFeatures = Record<string, number | string | null>;
 
 export interface Reason {
@@ -12,7 +12,7 @@ export interface Reason {
   label: string;
   value: number | string | null;
   shap: number;
-  direction: "升高风险" | "降低风险";
+  direction: "Raises risk" | "Lowers risk";
 }
 
 export interface PredictResponse {
@@ -93,7 +93,7 @@ export interface ModelInfo {
   models: ModelResult[];
   thresholds: Thresholds;
   threshold_curve: CurvePoint[];
-  shap_importance: { feature: string; label_zh: string; mean_abs_shap: number }[];
+  shap_importance: { feature: string; label: string; mean_abs_shap: number }[];
   fairness: {
     threshold: number;
     groups: FairnessGroup[];
