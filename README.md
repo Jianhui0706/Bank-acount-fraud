@@ -15,7 +15,7 @@ Notebook 01 contains the main data analysis.
 
 | Notebook | Topic | Content |
 |---|---|---|
-| `01_data_exploration.ipynb` | Exploratory data analysis | Summary statistics, distributions, outliers, missing and negative values, fraud patterns, new features, monthly changes, comparison with the 5 Variants, cross-validation design |
+| `01_data_exploration.ipynb` | Exploratory data analysis | Data overview, missing and negative values, fraud patterns, new features, PCA, monthly changes, cross-validation design |
 | `02_data_preprocessing.ipynb` | Data preprocessing | Splitting missing values, new features, encoding, standardisation, star schema |
 | `03_model_training.ipynb` | Model training | Models, comparison setup, experiments, tuning (reads months 0-5 from MySQL) |
 | `04_model_evaluation_dashboard.ipynb` | Model evaluation | Metrics, thresholds, SHAP, fairness, 5 other datasets, net benefit; metrics written back to MySQL |
